@@ -1,0 +1,185 @@
+import Foundation
+import Observation
+
+/// Live state and controls for one group, polled while its screen is visible.
+@Observable
+@MainActor
+final class GroupPlayer {
+    var group: ZoneGroup
+    private(set) var state: TransportState = .unknown
+    private(set) var track: TrackInfo = .empty
+    private(set) var groupVolume: Double = 0
+    private(set) var groupMuted = false
+    private(set) var volumes: [String: Double] = [:]
+    private(set) var muted: [String: Bool] = [:]
+    var errorMessage: String?
+
+    @ObservationIgnored private var lastVolumeChange = Date.distantPast
+    @ObservationIgnored private var groupVolumeTask: Task<Void, Never>?
+    @ObservationIgnored private var volumeTasks: [String: Task<Void, Never>] = [:]
+
+    private var coordinator: SonosDevice { SonosDevice(host: group.coordinator.host) }
+
+    init(group: ZoneGroup) {
+        self.group = group
+    }
+
+    /// Polls until the calling task is cancelled (i.e. the view disappears).
+    func run() async {
+        while !Task.isCancelled {
+            await refresh()
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    func refresh() async {
+        let device = coordinator
+        do {
+            async let newState = device.transportState()
+            async let newTrack = device.trackInfo()
+            state = try await newState
+            track = try await newTrack
+
+            // Don't fight the user's finger while they're dragging a slider.
+            if Date().timeIntervalSince(lastVolumeChange) > 3 {
+                groupVolume = Double(try await device.groupVolume())
+                groupMuted = try await device.isGroupMuted()
+                for member in group.members {
+                    let speaker = SonosDevice(host: member.host)
+                    volumes[member.id] = Double(try await speaker.volume())
+                    muted[member.id] = try await speaker.isMuted()
+                }
+            }
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: Transport
+
+    func togglePlayPause() async {
+        let device = coordinator
+        errorMessage = nil
+
+        if state.isPlaying {
+            do {
+                try await device.pause()
+            } catch let error as SonosError where error.upnpCode == "701" {
+                // Live radio and TV/line-in can't be paused (UPnP 701). Fall back to Stop.
+                do {
+                    try await device.stop()
+                } catch let stopError as SonosError where stopError.upnpCode == "701" {
+                    // Stop isn't allowed either (typically the TV input) or it's already stopped.
+                    if track.isTV {
+                        errorMessage = "TV audio can't be paused from Sonos. Pause it on the TV instead."
+                    }
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        } else {
+            do {
+                try await device.play()
+            } catch let error as SonosError where error.upnpCode == "701" {
+                errorMessage = "There's nothing to play in this room. Choose something in the Sonos app first."
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+
+        // Read the real state back from the speaker instead of guessing,
+        // keeping any message from above (refresh() clears errors on success).
+        let message = errorMessage
+        await refresh()
+        if let message { errorMessage = message }
+    }
+
+    func next() async {
+        await perform { try await coordinator.next() }
+        await refresh()
+    }
+
+    func previous() async {
+        await perform { try await coordinator.previous() }
+        await refresh()
+    }
+
+    func seek(to seconds: TimeInterval) async {
+        track.position = seconds
+        await perform { try await coordinator.seek(to: seconds) }
+    }
+
+    // MARK: Saved sources
+
+    /// Plays a saved source (share link or Sonos Favorite) in this group now,
+    /// or adds it to the end of the queue.
+    func play(_ source: SavedSource, replaceQueue: Bool = true) async {
+        let device = coordinator
+        let coordinatorID = group.coordinator.id
+        errorMessage = nil
+        await perform {
+            if let link = source.link {
+                try await device.playShareLink(link, title: source.displayTitle,
+                                               coordinatorID: coordinatorID, replaceQueue: replaceQueue)
+            } else if let favorite = source.favorite {
+                try await device.playFavorite(favorite, coordinatorID: coordinatorID, replaceQueue: replaceQueue)
+            }
+        }
+        let message = errorMessage
+        await refresh()
+        if let message { errorMessage = message }
+    }
+
+    // MARK: Volume (debounced so dragging a slider doesn't flood the speaker)
+
+    func setGroupVolume(_ value: Double) {
+        groupVolume = value
+        lastVolumeChange = .now
+        groupVolumeTask?.cancel()
+        let device = coordinator
+        groupVolumeTask = Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled else { return }
+            await perform { try await device.setGroupVolume(Int(value.rounded())) }
+        }
+    }
+
+    func setVolume(_ value: Double, for speaker: Speaker) {
+        volumes[speaker.id] = value
+        lastVolumeChange = .now
+        volumeTasks[speaker.id]?.cancel()
+        volumeTasks[speaker.id] = Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled else { return }
+            await perform { try await SonosDevice(host: speaker.host).setVolume(Int(value.rounded())) }
+        }
+    }
+
+    /// Mutes or unmutes the whole room (every speaker in the group).
+    func setGroupMuted(_ muted: Bool) async {
+        groupMuted = muted
+        for member in group.members { self.muted[member.id] = muted }
+        lastVolumeChange = .now
+        let device = coordinator
+        await perform { try await device.setGroupMuted(muted) }
+    }
+
+    func toggleMute(_ speaker: Speaker) async {
+        let newValue = !(muted[speaker.id] ?? false)
+        muted[speaker.id] = newValue
+        if group.members.count == 1 { groupMuted = newValue }   // keep the Mute chip in step
+        lastVolumeChange = .now
+        await perform { try await SonosDevice(host: speaker.host).setMuted(newValue) }
+    }
+
+    private func perform(_ operation: () async throws -> Void) async {
+        do {
+            try await operation()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}

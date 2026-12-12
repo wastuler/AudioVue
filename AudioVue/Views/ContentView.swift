@@ -1,0 +1,319 @@
+import SwiftUI
+
+struct ContentView: View {
+    @Environment(SonosSystem.self) private var system
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showingAddHost = false
+    @State private var hostText = ""
+    @Environment(SonosAccount.self) private var account
+    @Environment(SavedSources.self) private var sources
+    @State private var showingAccount = false
+    @State private var showingAbout = false
+    @State private var listError: String?
+    @State private var stoppingAll = false
+    @State private var stopAllError: String?
+    @State private var showingRename = false
+    @State private var renameText = ""
+    @AppStorage("roomListRefreshInterval") private var refreshInterval: RefreshInterval = .seconds30
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if system.groups.isEmpty {
+                    emptyState
+                } else {
+                    roomList
+                }
+            }
+            .navigationTitle("AudioVue")
+            .navigationDestination(for: String.self) { coordinatorID in
+                GroupDetailView(coordinatorID: coordinatorID)
+            }
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    if AppInfo.sonosAccountEnabled {
+                        Button { showingAccount = true } label: {
+                            Label("Sonos Account",
+                                  systemImage: account.isSignedIn ? "person.crop.circle.fill" : "person.crop.circle")
+                        }
+                    }
+                    Button { showingAbout = true } label: {
+                        Label("About", systemImage: "info.circle")
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Section("Refresh room list") {
+                            Picker("Auto-refresh", selection: $refreshInterval) {
+                                ForEach(RefreshInterval.allCases) { interval in
+                                    Text(interval.label).tag(interval)
+                                }
+                            }
+                        }
+                        Button {
+                            Task { await system.refresh() }
+                        } label: {
+                            Label("Refresh Now", systemImage: "arrow.clockwise")
+                        }
+                    } label: {
+                        Label("Auto-refresh",
+                              systemImage: refreshInterval == .off ? "arrow.clockwise.circle"
+                                                                   : "arrow.clockwise.circle.fill")
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showingAddHost = true } label: {
+                        Label("Add by IP", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $showingAbout) {
+                AboutView()
+                    .environment(system)
+                    .environment(account)
+                    .environment(sources)
+            }
+            .sheet(isPresented: $showingAccount) {
+                AccountView()
+                    .environment(account)
+            }
+            .alert("Name Your Sonos System", isPresented: $showingRename) {
+                TextField("My Sonos System", text: $renameText)
+                    .textInputAutocapitalization(.words)
+                Button("Save") { system.setSystemName(renameText) }
+                Button("Use Default") { system.setSystemName(nil) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Shown above your rooms. Leave it blank to use your Sonos account's household name.")
+            }
+            .alert("Add Speaker by IP", isPresented: $showingAddHost) {
+                TextField("192.168.1.50", text: $hostText)
+                    .keyboardType(.numbersAndPunctuation)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Add") {
+                    let host = hostText
+                    hostText = ""
+                    Task { await system.addManualHost(host) }
+                }
+                Button("Cancel", role: .cancel) { hostText = "" }
+            } message: {
+                Text("Any one speaker is enough — the rest of the system is found from it.")
+            }
+        }
+        .task {
+            system.startAutoRefresh(every: refreshInterval)
+        }
+        .onChange(of: refreshInterval) { _, interval in
+            system.startAutoRefresh(every: interval)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Only refresh while the app is in the foreground.
+            if phase == .active {
+                Task { await system.refresh() }
+                system.startAutoRefresh(every: refreshInterval)
+            } else {
+                system.stopAutoRefresh()
+            }
+        }
+    }
+
+    /// Your own name for the system if you set one, otherwise the household name from
+    /// your Sonos account (when sign-in is enabled and Sonos provides one).
+    private var systemName: String {
+        if let custom = system.customSystemName { return custom }
+        if AppInfo.sonosAccountEnabled, let name = account.households.first?.name, !name.isEmpty { return name }
+        return "My Sonos System"
+    }
+
+    @MainActor
+    private func stopAllRooms() async {
+        stoppingAll = true
+        defer { stoppingAll = false }
+        let failed = await system.stopAllRooms()
+        if !failed.isEmpty {
+            stopAllError = "These rooms didn't respond: \(failed.joined(separator: ", ")). Check that they're powered on and connected to Wi‑Fi."
+        }
+    }
+
+    private var roomList: some View {
+        List {
+          Section {
+           ForEach(system.groups) { group in
+            let tvSpeaker = system.homeTheaterSpeakers(in: group).first
+            NavigationLink(value: group.id) {
+                GroupRow(group: group, hasTV: tvSpeaker != nil,
+                         status: system.playbackStates[group.id],
+                         track: system.nowPlaying[group.id],
+                         details: system.speakerDetails)
+            }
+            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                if let tvSpeaker {
+                    Button {
+                        Task {
+                            do { try await system.switchToTV(tvSpeaker) }
+                            catch { listError = error.localizedDescription }
+                        }
+                    } label: {
+                        Label("TV", systemImage: "tv")
+                    }
+                    .tint(.indigo)
+                }
+            }
+           }
+          } header: {
+            HStack(spacing: 6) {
+                Image(systemName: "house.fill")
+                Text(systemName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Button {
+                    renameText = system.customSystemName ?? ""
+                    showingRename = true
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Rename Sonos system")
+                Spacer()
+                Text(system.groups.count == 1 ? "1 room" : "\(system.groups.count) rooms")
+            }
+            .textCase(nil)
+          }
+        }
+        .refreshable { await system.refresh() }
+        .onAppear {
+            // Catch up after returning from a room screen or changes made in other apps.
+            Task { await system.refreshPlaybackStates() }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                Task { await stopAllRooms() }
+            } label: {
+                HStack {
+                    if stoppingAll { ProgressView() } else { Image(systemName: "stop.circle.fill") }
+                    Text("Stop All Rooms").bold()
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+            }
+            .buttonStyle(.bordered)
+            .tint(.red)
+            .controlSize(.large)
+            .disabled(stoppingAll)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+        .alert("Couldn't Stop Every Room",
+               isPresented: Binding(get: { stopAllError != nil }, set: { if !$0 { stopAllError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(stopAllError ?? "")
+        }
+        .alert("Room Action Failed",
+               isPresented: Binding(get: { listError != nil }, set: { if !$0 { listError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(listError ?? "")
+        }
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("Looking for Sonos…", systemImage: "hifispeaker.2")
+        } description: {
+            Text(system.lastError ?? "Make sure this device is on the same Wi‑Fi network as your speakers and that Local Network access is allowed in Settings.")
+        } actions: {
+            Button("Add by IP Address") { showingAddHost = true }
+                .buttonStyle(.borderedProminent)
+            Button("Retry") { Task { await system.refresh() } }
+        }
+    }
+}
+
+struct GroupRow: View {
+    let group: ZoneGroup
+    var hasTV = false
+    var status: TransportState?
+    var track: TrackInfo?
+    var details: [String: SpeakerDetails] = [:]
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: hasTV ? "tv.fill"
+                  : group.members.count > 1 ? "hifispeaker.2.fill" : "hifispeaker.fill")
+                .foregroundStyle(.tint)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(group.name).font(.headline)
+                // One line per speaker: model and serial number.
+                ForEach(group.members) { speaker in
+                    speakerLine(speaker)
+                }
+                if let line = nowPlayingLine {
+                    HStack(spacing: 4) {
+                        if status?.isPlaying == true {
+                            Image(systemName: track?.isTV == true ? "tv" : "waveform")
+                                .symbolEffect(.variableColor.iterative, options: .repeating)
+                        }
+                        Text(line).lineLimit(1)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(status?.isPlaying == true ? Color.accentColor : Color.secondary)
+                }
+            }
+        }
+    }
+
+    /// "Kitchen · Era 100 · SN 48-A6-B8-12-34-56:5" (room name only shown in groups).
+    @ViewBuilder
+    private func speakerLine(_ speaker: Speaker) -> some View {
+        let info = details[speaker.id]
+        let model = info.map { $0.productName.isEmpty ? $0.modelName : $0.productName } ?? ""
+        let serial = info?.serialNumber ?? ""
+        if group.members.count > 1 || info != nil {
+            HStack(spacing: 4) {
+                if group.members.count > 1 {
+                    Text(speaker.name).fontWeight(.medium)
+                }
+                if !model.isEmpty {
+                    if group.members.count > 1 { Text("·") }
+                    Text(model)
+                }
+                if !serial.isEmpty {
+                    Text("·")
+                    Text("SN \(serial)").monospacedDigit()
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+        }
+    }
+
+    /// "Song — Artist", a station name, "TV", "Paused · Song" or "Stopped".
+    private var nowPlayingLine: String? {
+        guard let status else { return nil }
+        let what: String? = {
+            guard let track else { return nil }
+            if track.isTV { return "TV" }
+            guard !track.title.isEmpty else {
+                return track.streamInfo.isEmpty ? nil : track.streamInfo
+            }
+            let detail = track.artist.isEmpty ? track.streamInfo : track.artist
+            return detail.isEmpty ? track.title : "\(track.title) — \(detail)"
+        }()
+
+        switch status {
+        case .playing, .transitioning:
+            return what ?? "Playing"
+        case .paused:
+            return what.map { "Paused · \($0)" } ?? "Paused"
+        case .stopped, .unknown:
+            return "Stopped"
+        }
+    }
+}
