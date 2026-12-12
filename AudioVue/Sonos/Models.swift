@@ -161,19 +161,46 @@ struct SpeakerDetails: Hashable {
     }
 }
 
-/// Helpers for Sonos play modes (shuffle and repeat are combined into one value).
+/// Repeat setting for a room's queue.
+enum RepeatMode: Equatable {
+    case off, all, one
+
+    /// Off → All → One → Off, like the Music app.
+    var next: RepeatMode {
+        switch self {
+        case .off: return .all
+        case .all: return .one
+        case .one: return .off
+        }
+    }
+}
+
+/// Helpers for Sonos play modes (shuffle and repeat are combined into one value:
+/// NORMAL, SHUFFLE_NOREPEAT, SHUFFLE, REPEAT_ALL, REPEAT_ONE, SHUFFLE_REPEAT_ONE).
 enum PlayMode {
     static func isShuffle(_ mode: String) -> Bool { mode.hasPrefix("SHUFFLE") }
 
+    static func repeatMode(_ mode: String) -> RepeatMode {
+        switch mode {
+        case "SHUFFLE", "REPEAT_ALL": return .all
+        case "REPEAT_ONE", "SHUFFLE_REPEAT_ONE": return .one
+        default: return .off
+        }
+    }
+
+    static func make(shuffle: Bool, repeat r: RepeatMode) -> String {
+        switch (shuffle, r) {
+        case (false, .off): return "NORMAL"
+        case (false, .all): return "REPEAT_ALL"
+        case (false, .one): return "REPEAT_ONE"
+        case (true, .off): return "SHUFFLE_NOREPEAT"
+        case (true, .all): return "SHUFFLE"
+        case (true, .one): return "SHUFFLE_REPEAT_ONE"
+        }
+    }
+
     /// The mode with shuffle turned on or off, keeping the repeat setting.
     static func withShuffle(_ on: Bool, from mode: String) -> String {
-        switch (on, mode) {
-        case (true, "REPEAT_ALL"), (true, "SHUFFLE"): return "SHUFFLE"
-        case (true, "REPEAT_ONE"), (true, "SHUFFLE_REPEAT_ONE"): return "SHUFFLE_REPEAT_ONE"
-        case (true, _): return "SHUFFLE_NOREPEAT"
-        case (false, "SHUFFLE"), (false, "REPEAT_ALL"): return "REPEAT_ALL"
-        case (false, "SHUFFLE_REPEAT_ONE"), (false, "REPEAT_ONE"): return "REPEAT_ONE"
-        default: return "NORMAL"
-        }
+        make(shuffle: on, repeat: repeatMode(mode))
     }
 }

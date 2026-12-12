@@ -13,15 +13,16 @@ struct SourcesView: View {
     @State private var tvNote: String?
     @State private var showingAddSource = false
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
         let tvSpeakers = system.homeTheaterSpeakers(in: player.group)
 
         VStack(alignment: .leading, spacing: 12) {
             Text("Sources").font(.headline)
+                .padding(.bottom, 2)
 
-            LazyVGrid(columns: columns, spacing: 12) {
+            LazyVGrid(columns: columns, spacing: 14) {
                 ForEach(tvSpeakers) { speaker in
                     tvTile(for: speaker, showName: tvSpeakers.count > 1)
                 }
@@ -59,7 +60,7 @@ struct SourcesView: View {
                 ZStack {
                     Rectangle().fill(Color.indigo.opacity(0.18))
                     Image(systemName: "tv")
-                        .font(.system(size: 40))
+                        .font(.system(size: 30))
                         .foregroundStyle(.indigo)
                 }
             }
@@ -211,11 +212,12 @@ private struct SourceTile<Artwork: View>: View {
             }
 
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .lineLimit(1)
                 .foregroundStyle(.primary)
             Text(subtitle)
-                .font(.caption)
+                .font(.caption2)
+                .lineLimit(1)
                 .foregroundStyle(isActive ? Color.green : Color.secondary)
         }
     }

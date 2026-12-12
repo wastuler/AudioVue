@@ -67,13 +67,21 @@ struct NowPlayingView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 28) {
-                artwork
-                trackText
-                if player.track.duration > 0 { progress }
-                transportControls
-                volumeSection
+            VStack(spacing: 14) {
+                // Card 1: everything that controls what's playing.
+                VStack(spacing: 16) {
+                    nowPlayingHeader
+                    if player.track.duration > 0 { progress }
+                    transportControls
+                    Divider()
+                    volumeSection
+                }
+                .roomCard()
+
+                // Card 2: what to play.
                 SourcesView(player: player)
+                    .roomCard()
+
                 if let message = player.errorMessage {
                     Text(message)
                         .font(.footnote)
@@ -81,7 +89,27 @@ struct NowPlayingView: View {
                         .multilineTextAlignment(.center)
                 }
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        }
+        .background(Color(.systemGroupedBackground))
+    }
+
+    // MARK: Now playing
+
+    private var nowPlayingHeader: some View {
+        HStack(spacing: 14) {
+            artwork
+            VStack(alignment: .leading, spacing: 3) {
+                Text(player.track.displayTitle)
+                    .font(.headline)
+                    .lineLimit(2)
+                Text(player.track.displaySubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
         }
     }
 
@@ -92,32 +120,20 @@ struct NowPlayingView: View {
             } else {
                 ZStack {
                     Rectangle().fill(.quaternary)
-                    Image(systemName: "music.note")
-                        .font(.system(size: 64))
+                    Image(systemName: player.track.isTV ? "tv" : "music.note")
+                        .font(.title)
                         .foregroundStyle(.secondary)
                 }
             }
         }
-        .frame(width: 280, height: 280)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .shadow(radius: 10, y: 4)
-    }
-
-    private var trackText: some View {
-        VStack(spacing: 4) {
-            Text(player.track.displayTitle)
-                .font(.title2.bold())
-            Text(player.track.displaySubtitle)
-                .foregroundStyle(.secondary)
-        }
-        .multilineTextAlignment(.center)
-        .lineLimit(2)
+        .frame(width: 80, height: 80)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     private var progress: some View {
         let duration = player.track.duration
         let livePosition = min(player.track.position, duration)
-        return VStack(spacing: 4) {
+        return VStack(spacing: 2) {
             Slider(
                 value: Binding(get: { scrubbing ? scrubValue : livePosition },
                                set: { scrubValue = $0 }),
@@ -142,42 +158,67 @@ struct NowPlayingView: View {
         }
     }
 
+    // MARK: Transport: shuffle · back · play/pause · forward · repeat
+
     private var transportControls: some View {
-        HStack(spacing: 44) {
-            Button { Task { await player.previous() } } label: {
-                Image(systemName: "backward.fill").font(.title)
+        let isTV = player.track.isTV
+        let repeatLabel: String
+        switch player.repeatMode {
+        case .off: repeatLabel = "Repeat off"
+        case .all: repeatLabel = "Repeat all"
+        case .one: repeatLabel = "Repeat one"
+        }
+        return HStack {
+            modeButton(systemImage: "shuffle", isOn: player.shuffle,
+                       label: player.shuffle ? "Shuffle on" : "Shuffle off") {
+                await player.toggleShuffle()
             }
-            .disabled(player.track.isTV)
+            .disabled(isTV)
+            Spacer()
+            Button { Task { await player.previous() } } label: {
+                Image(systemName: "backward.fill").font(.title2)
+            }
+            .disabled(isTV)
+            .accessibilityLabel("Previous")
+            Spacer()
             Button { Task { await player.togglePlayPause() } } label: {
                 Image(systemName: player.state.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                    .font(.system(size: 68))
+                    .font(.system(size: 60))
             }
             // TV input can't be paused by Sonos; only allow Play if the TV stream has stopped.
-            .disabled(player.track.isTV && player.state.isPlaying)
-            .accessibilityHint(player.track.isTV && player.state.isPlaying
+            .disabled(isTV && player.state.isPlaying)
+            .accessibilityLabel(player.state.isPlaying ? "Pause" : "Play")
+            .accessibilityHint(isTV && player.state.isPlaying
                                ? "Unavailable while watching TV. Pause on the TV instead." : "")
+            Spacer()
             Button { Task { await player.next() } } label: {
-                Image(systemName: "forward.fill").font(.title)
+                Image(systemName: "forward.fill").font(.title2)
             }
-            .disabled(player.track.isTV)
+            .disabled(isTV)
+            .accessibilityLabel("Next")
+            Spacer()
+            modeButton(systemImage: player.repeatMode == .one ? "repeat.1" : "repeat",
+                       isOn: player.repeatMode != .off,
+                       label: repeatLabel) {
+                await player.cycleRepeat()
+            }
+            .disabled(isTV)
         }
         .buttonStyle(.borderless)
-        .overlay(alignment: .leading) { shuffleButton.offset(x: -56) }
+        .padding(.horizontal, 2)
     }
 
-    /// Shuffle on/off for the room's queue (playlists and albums). Highlighted when on.
-    private var shuffleButton: some View {
-        Button { Task { await player.toggleShuffle() } } label: {
-            Image(systemName: "shuffle")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(player.shuffle ? Color.accentColor : Color.secondary)
-                .padding(8)
-                .background(player.shuffle ? Color.accentColor.opacity(0.15) : Color.clear, in: Circle())
+    /// Shuffle / repeat toggle: highlighted with a tinted circle when on.
+    private func modeButton(systemImage: String, isOn: Bool, label: String,
+                            action: @escaping () async -> Void) -> some View {
+        Button { Task { await action() } } label: {
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
+                .frame(width: 38, height: 38)
+                .background(isOn ? Color.accentColor.opacity(0.15) : Color.clear, in: Circle())
         }
-        .buttonStyle(.borderless)
-        .disabled(player.track.isTV)
-        .accessibilityLabel(player.shuffle ? "Shuffle on" : "Shuffle off")
-        .accessibilityHint("Shuffles the playlist or album playing in this room")
+        .accessibilityLabel(label)
     }
 
     private var volumeSection: some View {
@@ -229,5 +270,16 @@ struct NowPlayingView: View {
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(isMuted ? "Unmute \(speaker.name)" : "Mute \(speaker.name)")
+    }
+}
+
+private extension View {
+    /// White rounded card used on the room screen.
+    func roomCard() -> some View {
+        self
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

@@ -11,6 +11,7 @@ final class GroupPlayer {
     private(set) var groupVolume: Double = 0
     private(set) var groupMuted = false
     private(set) var shuffle = false
+    private(set) var repeatMode: RepeatMode = .off
     private(set) var volumes: [String: Double] = [:]
     private(set) var muted: [String: Bool] = [:]
     var errorMessage: String?
@@ -40,7 +41,10 @@ final class GroupPlayer {
             async let newTrack = device.trackInfo()
             state = try await newState
             track = try await newTrack
-            if let mode = try? await device.playMode() { shuffle = PlayMode.isShuffle(mode) }
+            if let mode = try? await device.playMode() {
+                shuffle = PlayMode.isShuffle(mode)
+                repeatMode = PlayMode.repeatMode(mode)
+            }
 
             // Don't fight the user's finger while they're dragging a slider.
             if Date().timeIntervalSince(lastVolumeChange) > 3 {
@@ -121,6 +125,22 @@ final class GroupPlayer {
             errorMessage = "Shuffle works with playlists and albums, not radio, stations or TV."
         } catch {
             shuffle = !newValue
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Cycles repeat Off → All → One, keeping shuffle as it is.
+    func cycleRepeat() async {
+        let old = repeatMode
+        repeatMode = old.next
+        errorMessage = nil
+        do {
+            try await coordinator.setPlayMode(PlayMode.make(shuffle: shuffle, repeat: repeatMode))
+        } catch let error as SonosError where error.upnpCode == "712" {
+            repeatMode = old
+            errorMessage = "Repeat works with playlists and albums, not radio, stations or TV."
+        } catch {
+            repeatMode = old
             errorMessage = error.localizedDescription
         }
     }
