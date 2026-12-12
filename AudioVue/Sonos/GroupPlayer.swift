@@ -12,6 +12,10 @@ final class GroupPlayer {
     private(set) var groupMuted = false
     private(set) var shuffle = false
     private(set) var repeatMode: RepeatMode = .off
+    /// The room's current media URI (queue, station or TV), used to highlight the playing source.
+    private(set) var mediaURI = ""
+    /// The saved source last started in this room from AudioVue (remembered between launches).
+    private(set) var startedSourceID: String?
     private(set) var volumes: [String: Double] = [:]
     private(set) var muted: [String: Bool] = [:]
     var errorMessage: String?
@@ -24,6 +28,34 @@ final class GroupPlayer {
 
     init(group: ZoneGroup) {
         self.group = group
+        startedSourceID = UserDefaults.standard.string(forKey: Self.startedKey(group.id))
+    }
+
+    private static func startedKey(_ groupID: String) -> String { "startedSource.\(groupID)" }
+
+    // MARK: Which source is playing
+
+    /// True when this saved source is what the room is playing now.
+    /// Stations and streams are matched by their URI, so they light up even when started
+    /// from the Sonos app. Playlists and albums play through the queue, so they light up
+    /// when AudioVue started them and the room is still on its queue.
+    func isPlaying(_ source: SavedSource) -> Bool {
+        guard !track.isTV, !mediaURI.isEmpty else { return false }
+        if let favorite = source.favorite, !favorite.isQueueable {
+            return Self.sameStream(favorite.uri, mediaURI)
+        }
+        return mediaURI.hasPrefix("x-rincon-queue:") && startedSourceID == source.id
+    }
+
+    private static func sameStream(_ a: String, _ b: String) -> Bool {
+        if a == b { return true }
+        let base = { (s: String) in s.split(separator: "?", maxSplits: 1).first.map(String.init) ?? s }
+        return base(a) == base(b)
+    }
+
+    private func rememberStarted(_ sourceID: String?) {
+        startedSourceID = sourceID
+        UserDefaults.standard.set(sourceID, forKey: Self.startedKey(group.id))
     }
 
     /// Polls until the calling task is cancelled (i.e. the view disappears).
@@ -41,6 +73,11 @@ final class GroupPlayer {
             async let newTrack = device.trackInfo()
             state = try await newState
             track = try await newTrack
+            if let uri = try? await device.mediaURI() {
+                mediaURI = uri
+                // The room moved off its queue (TV, radio…), so a playlist we started is no longer playing.
+                if !uri.isEmpty, !uri.hasPrefix("x-rincon-queue:"), startedSourceID != nil { rememberStarted(nil) }
+            }
             if let mode = try? await device.playMode() {
                 shuffle = PlayMode.isShuffle(mode)
                 repeatMode = PlayMode.repeatMode(mode)
@@ -166,6 +203,7 @@ final class GroupPlayer {
                 try await device.playFavorite(favorite, coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
             }
         }
+        if replaceQueue, errorMessage == nil { rememberStarted(source.id) }
         let message = errorMessage
         await refresh()
         if let message { errorMessage = message }

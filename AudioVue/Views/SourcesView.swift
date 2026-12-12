@@ -73,13 +73,14 @@ struct SourcesView: View {
     // MARK: Music tile
 
     private func sourceTile(for source: SavedSource) -> some View {
-        Button {
+        let isActive = player.isPlaying(source)
+        return Button {
             Task { await play(source, replaceQueue: true) }
         } label: {
             SourceTile(
                 title: source.displayTitle,
-                subtitle: source.serviceLabel,
-                isActive: false,
+                subtitle: isActive ? (player.state.isPlaying ? "Playing" : "Paused") : source.serviceLabel,
+                isActive: isActive,
                 isLoading: loadingID == source.id
             ) {
                 AsyncImage(url: source.imageURL) { phase in
@@ -119,7 +120,7 @@ struct SourcesView: View {
                 Label("Remove Tile", systemImage: "trash")
             }
         }
-        .accessibilityLabel("Play \(source.displayTitle), \(source.serviceLabel)")
+        .accessibilityLabel(isActive ? "\(source.displayTitle), currently playing" : "Play \(source.displayTitle), \(source.serviceLabel)")
     }
 
     // MARK: Add tile

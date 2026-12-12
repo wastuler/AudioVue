@@ -71,6 +71,13 @@ struct SonosDevice {
         try await setPlayMode(PlayMode.withShuffle(on, from: current))
     }
 
+    /// What the room is set to play: "x-rincon-queue:…" for its queue (playlists,
+    /// albums), the station/stream URI for radio, "x-sonos-htastream:…" for TV.
+    func mediaURI() async throws -> String {
+        let r = try await soap.call(.avTransport, "GetMediaInfo", ["InstanceID": "0"])
+        return r["CurrentURI"] ?? ""
+    }
+
     func transportState() async throws -> TransportState {
         let r = try await soap.call(.avTransport, "GetTransportInfo", ["InstanceID": "0"])
         return TransportState(rawValue: r["CurrentTransportState"] ?? "") ?? .unknown

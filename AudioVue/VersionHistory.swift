@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.49", notes: "The playlist or station playing in a room is highlighted in Sources with a green check and \"Playing\", just like the TV tile."),
         .init(version: "1.0.48", notes: "New room layout: playback, shuffle, repeat and volume sit together on a Now Playing card, with your sources on their own card below. Added a Repeat button (off, all, one)."),
         .init(version: "1.0.47", notes: "Shuffle: a shuffle button next to the playback controls turns shuffle on or off for the playlist or album playing in a room, and long-pressing a playlist tile offers Shuffle Play."),
         .init(version: "1.0.46", notes: "The build number now updates automatically with every build, so each TestFlight upload gets a new one."),
