@@ -102,6 +102,9 @@ struct SourcesView: View {
                 Label("Play Now", systemImage: "play.fill")
             }
             if source.canQueue {
+                Button { Task { await play(source, replaceQueue: true, shuffle: true) } } label: {
+                    Label("Shuffle Play", systemImage: "shuffle")
+                }
                 Button { Task { await play(source, replaceQueue: false) } } label: {
                     Label("Add to Queue", systemImage: "text.badge.plus")
                 }
@@ -147,11 +150,11 @@ struct SourcesView: View {
     // MARK: Actions
 
     @MainActor
-    private func play(_ source: SavedSource, replaceQueue: Bool) async {
+    private func play(_ source: SavedSource, replaceQueue: Bool, shuffle: Bool = false) async {
         loadingID = source.id
         tvNote = nil
         defer { loadingID = nil }
-        await player.play(source, replaceQueue: replaceQueue)
+        await player.play(source, replaceQueue: replaceQueue, shuffle: shuffle)
     }
 
     @MainActor

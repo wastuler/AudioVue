@@ -162,6 +162,22 @@ struct NowPlayingView: View {
             .disabled(player.track.isTV)
         }
         .buttonStyle(.borderless)
+        .overlay(alignment: .leading) { shuffleButton.offset(x: -56) }
+    }
+
+    /// Shuffle on/off for the room's queue (playlists and albums). Highlighted when on.
+    private var shuffleButton: some View {
+        Button { Task { await player.toggleShuffle() } } label: {
+            Image(systemName: "shuffle")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(player.shuffle ? Color.accentColor : Color.secondary)
+                .padding(8)
+                .background(player.shuffle ? Color.accentColor.opacity(0.15) : Color.clear, in: Circle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(player.track.isTV)
+        .accessibilityLabel(player.shuffle ? "Shuffle on" : "Shuffle off")
+        .accessibilityHint("Shuffles the playlist or album playing in this room")
     }
 
     private var volumeSection: some View {

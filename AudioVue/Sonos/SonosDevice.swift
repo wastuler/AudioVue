@@ -50,6 +50,27 @@ struct SonosDevice {
                             ["InstanceID": "0", "Unit": "REL_TIME", "Target": TimeFormat.hms(seconds)])
     }
 
+    // MARK: Shuffle / repeat
+
+    /// Sonos play mode: NORMAL, SHUFFLE_NOREPEAT, SHUFFLE (shuffle + repeat all),
+    /// REPEAT_ALL, REPEAT_ONE or SHUFFLE_REPEAT_ONE.
+    func playMode() async throws -> String {
+        let r = try await soap.call(.avTransport, "GetTransportSettings", ["InstanceID": "0"])
+        return r["PlayMode"] ?? "NORMAL"
+    }
+
+    /// Only works while the room plays its queue (playlists, albums, tracks). Radio,
+    /// stations and the TV input reject it with UPnP error 712.
+    func setPlayMode(_ mode: String) async throws {
+        try await soap.call(.avTransport, "SetPlayMode", ["InstanceID": "0", "NewPlayMode": mode])
+    }
+
+    /// Turns shuffle on or off, keeping the current repeat setting.
+    func setShuffle(_ on: Bool) async throws {
+        let current = (try? await playMode()) ?? "NORMAL"
+        try await setPlayMode(PlayMode.withShuffle(on, from: current))
+    }
+
     func transportState() async throws -> TransportState {
         let r = try await soap.call(.avTransport, "GetTransportInfo", ["InstanceID": "0"])
         return TransportState(rawValue: r["CurrentTransportState"] ?? "") ?? .unknown
@@ -174,7 +195,7 @@ struct SonosDevice {
 
     /// Plays (or queues) a Spotify / Apple Music share link through the account linked in the Sonos app.
     /// Uses the share-link method: AddURIToQueue with the service's item ID and account token.
-    func playShareLink(_ link: MusicLink, title: String, coordinatorID: String, replaceQueue: Bool) async throws {
+    func playShareLink(_ link: MusicLink, title: String, coordinatorID: String, replaceQueue: Bool, shuffle: Bool = false) async throws {
         let encoded = link.serviceURI.replacingOccurrences(of: ":", with: "%3a")
         let itemID = link.kind.sonosKey + encoded
         let enqueueURI = link.kind.sonosPrefix + encoded
@@ -208,18 +229,18 @@ struct SonosDevice {
         guard added else {
             throw SonosError.message("Couldn't load from \(link.service.displayName). Make sure \(link.service.displayName) is added in the Sonos app under Your Services. (\(lastError?.localizedDescription ?? "unknown error"))")
         }
-        if replaceQueue { try await playQueue(coordinatorID: coordinatorID) }
+        if replaceQueue { try await playQueue(coordinatorID: coordinatorID, shuffle: shuffle) }
     }
 
     /// Plays a Sonos Favorite. Playlists/albums go through the queue; stations and
     /// streams (Pandora, radio, Apple Music stations…) play directly.
-    func playFavorite(_ favorite: SonosFavorite, coordinatorID: String, replaceQueue: Bool) async throws {
+    func playFavorite(_ favorite: SonosFavorite, coordinatorID: String, replaceQueue: Bool, shuffle: Bool = false) async throws {
         if favorite.isQueueable {
             if replaceQueue {
                 try await soap.call(.avTransport, "RemoveAllTracksFromQueue", ["InstanceID": "0"])
             }
             try await addToQueue(uri: favorite.uri, metadata: favorite.metadata)
-            if replaceQueue { try await playQueue(coordinatorID: coordinatorID) }
+            if replaceQueue { try await playQueue(coordinatorID: coordinatorID, shuffle: shuffle) }
         } else {
             guard replaceQueue else {
                 throw SonosError.message("Stations and live streams can't be added to the queue. Tap the tile to play it instead.")
@@ -266,9 +287,11 @@ struct SonosDevice {
     }
 
     /// Points the room at its queue (also switches away from TV/radio) and starts at track 1.
-    private func playQueue(coordinatorID: String) async throws {
+    /// With `shuffle`, shuffle is turned on first, so "track 1" is a random track.
+    private func playQueue(coordinatorID: String, shuffle: Bool = false) async throws {
         try await soap.call(.avTransport, "SetAVTransportURI",
                             ["InstanceID": "0", "CurrentURI": "x-rincon-queue:\(coordinatorID)#0", "CurrentURIMetaData": ""])
+        if shuffle { try? await setShuffle(true) }
         _ = try? await soap.call(.avTransport, "Seek", ["InstanceID": "0", "Unit": "TRACK_NR", "Target": "1"])
         try await play()
     }

@@ -160,3 +160,20 @@ struct SpeakerDetails: Hashable {
         rows.map { "\($0.label): \($0.value)" }.joined(separator: "\n")
     }
 }
+
+/// Helpers for Sonos play modes (shuffle and repeat are combined into one value).
+enum PlayMode {
+    static func isShuffle(_ mode: String) -> Bool { mode.hasPrefix("SHUFFLE") }
+
+    /// The mode with shuffle turned on or off, keeping the repeat setting.
+    static func withShuffle(_ on: Bool, from mode: String) -> String {
+        switch (on, mode) {
+        case (true, "REPEAT_ALL"), (true, "SHUFFLE"): return "SHUFFLE"
+        case (true, "REPEAT_ONE"), (true, "SHUFFLE_REPEAT_ONE"): return "SHUFFLE_REPEAT_ONE"
+        case (true, _): return "SHUFFLE_NOREPEAT"
+        case (false, "SHUFFLE"), (false, "REPEAT_ALL"): return "REPEAT_ALL"
+        case (false, "SHUFFLE_REPEAT_ONE"), (false, "REPEAT_ONE"): return "REPEAT_ONE"
+        default: return "NORMAL"
+        }
+    }
+}

@@ -10,6 +10,7 @@ final class GroupPlayer {
     private(set) var track: TrackInfo = .empty
     private(set) var groupVolume: Double = 0
     private(set) var groupMuted = false
+    private(set) var shuffle = false
     private(set) var volumes: [String: Double] = [:]
     private(set) var muted: [String: Bool] = [:]
     var errorMessage: String?
@@ -39,6 +40,7 @@ final class GroupPlayer {
             async let newTrack = device.trackInfo()
             state = try await newState
             track = try await newTrack
+            if let mode = try? await device.playMode() { shuffle = PlayMode.isShuffle(mode) }
 
             // Don't fight the user's finger while they're dragging a slider.
             if Date().timeIntervalSince(lastVolumeChange) > 3 {
@@ -107,6 +109,22 @@ final class GroupPlayer {
         await refresh()
     }
 
+    /// Shuffle only applies to the queue (playlists, albums, tracks), not radio or TV.
+    func toggleShuffle() async {
+        let newValue = !shuffle
+        shuffle = newValue
+        errorMessage = nil
+        do {
+            try await coordinator.setShuffle(newValue)
+        } catch let error as SonosError where error.upnpCode == "712" {
+            shuffle = !newValue
+            errorMessage = "Shuffle works with playlists and albums, not radio, stations or TV."
+        } catch {
+            shuffle = !newValue
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func seek(to seconds: TimeInterval) async {
         track.position = seconds
         await perform { try await coordinator.seek(to: seconds) }
@@ -116,16 +134,16 @@ final class GroupPlayer {
 
     /// Plays a saved source (share link or Sonos Favorite) in this group now,
     /// or adds it to the end of the queue.
-    func play(_ source: SavedSource, replaceQueue: Bool = true) async {
+    func play(_ source: SavedSource, replaceQueue: Bool = true, shuffle: Bool = false) async {
         let device = coordinator
         let coordinatorID = group.coordinator.id
         errorMessage = nil
         await perform {
             if let link = source.link {
                 try await device.playShareLink(link, title: source.displayTitle,
-                                               coordinatorID: coordinatorID, replaceQueue: replaceQueue)
+                                               coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
             } else if let favorite = source.favorite {
-                try await device.playFavorite(favorite, coordinatorID: coordinatorID, replaceQueue: replaceQueue)
+                try await device.playFavorite(favorite, coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
             }
         }
         let message = errorMessage
