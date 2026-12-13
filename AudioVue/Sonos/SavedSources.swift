@@ -142,10 +142,10 @@ struct MusicLink: Codable, Hashable {
     static func youTubeHint(for text: String) -> String? {
         let lower = text.lowercased()
         if lower.contains("music.youtube.com") {
-            return "YouTube Music links can't play on Sonos from a link. In the Sonos app, add the playlist or album to Sonos Favorites, then add it here from \"Your Sonos Favorites\"."
+            return "YouTube Music links can't play on Sonos from a link. In the Sonos app, add the playlist or album to Sonos Favorites, then pick it from the Sonos Favorites list above."
         }
         if lower.contains("youtube.com") || lower.contains("youtu.be") {
-            return "YouTube links can't play on Sonos. For music, use YouTube Music in the Sonos app and add it to Sonos Favorites, then add it here from \"Your Sonos Favorites\"."
+            return "YouTube links can't play on Sonos. For music, use YouTube Music in the Sonos app and add it to Sonos Favorites, then pick it from the Sonos Favorites list above."
         }
         return nil
     }
