@@ -258,7 +258,10 @@ struct StreamLink: Codable, Hashable {
     var playURL: String?
 
     private static let audioExtensions: Set<String> = ["mp3", "aac", "m4a", "ogg", "opus", "flac", "wav", "pls", "m3u", "m3u8"]
-    private static let streamWords = ["stream", "listen", "live", "radio", "icecast", "shoutcast", "/;"]
+    /// Words that show up in stream addresses, e.g. ice1.somafm.com/groovesalad-128-mp3
+    /// (Icecast servers often end with a format name instead of a file extension).
+    private static let streamWords = ["stream", "listen", "live", "radio", "icecast", "shoutcast", "/;",
+                                      "ice", "mp3", "aac", "ogg", "opus", "flac", "m3u", "pls", "hls", "audio"]
 
     init(url: String, playURL: String? = nil) {
         self.url = url
@@ -266,7 +269,7 @@ struct StreamLink: Codable, Hashable {
     }
 
     /// Accepts http(s) links that look like audio: an audio file extension, a stream port
-    /// (e.g. :8000), or stream words such as "stream" or "listen" in the address.
+    /// (e.g. :8000), or stream words such as "stream", "listen" or "mp3" in the address.
     init?(string: String) {
         let text = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let comps = URLComponents(string: text),
