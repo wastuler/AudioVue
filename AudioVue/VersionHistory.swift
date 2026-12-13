@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.64", notes: "Apple Music playlist tiles now show the playlist's real name and cover art, read from its public Apple Music page."),
         .init(version: "1.0.63", notes: "The volume − / + buttons are now Apple's standard stepper, working together with the slider."),
         .init(version: "1.0.62", notes: "The volume level now sits directly above the slider's knob and moves with it."),
         .init(version: "1.0.61", notes: "Volume − and + buttons next to the level change the volume one step at a time. Hold to keep going."),

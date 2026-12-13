@@ -545,8 +545,9 @@ final class SavedSources {
             return (info.title, info.thumbnailUrl.flatMap(URL.init(string:)))
 
         case .appleMusic:
-            // iTunes Lookup API covers albums and songs (not playlists).
-            guard link.kind != .playlist else { return nil }
+            // iTunes Lookup API covers albums and songs. Playlists come from the public
+            // playlist web page instead (see appleMusicPlaylistDetails).
+            if link.kind == .playlist { return await appleMusicPlaylistDetails(for: link) }
             struct Lookup: Decodable {
                 struct Result: Decodable { let collectionName: String?; let trackName: String?; let artworkUrl100: String? }
                 let results: [Result]
@@ -579,6 +580,58 @@ final class SavedSources {
         case .tidal:
             return nil   // TIDAL has no public lookup; the tile shows "TIDAL Playlist" etc.
         }
+    }
+
+    /// Name and cover of an Apple Music playlist, read from the preview tags (og:title,
+    /// og:image) on its public music.apple.com page, the same tags Messages uses for link
+    /// previews. No account needed. If Apple changes the page, this just returns nil and the
+    /// tile keeps its plain icon.
+    private static func appleMusicPlaylistDetails(for link: MusicLink) async -> (title: String?, image: URL?)? {
+        let page = link.originalURL.flatMap(URL.init(string:))
+            ?? URL(string: "https://music.apple.com/\(link.country ?? "us")/playlist/\(link.itemID)")
+        guard let page else { return nil }
+        var request = URLRequest(url: page, timeoutInterval: 10)
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+                         forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        let html = String(decoding: data.prefix(400_000), as: UTF8.self)
+
+        func meta(_ property: String) -> String? {
+            // <meta property="og:title" content="…"> (attributes in either order)
+            let patterns = [
+                #"<meta[^>]+(?:property|name)="\#(property)"[^>]+content="([^"]*)""#,
+                #"<meta[^>]+content="([^"]*)"[^>]+(?:property|name)="\#(property)""#,
+            ]
+            for pattern in patterns {
+                if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+                   let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+                   let range = Range(match.range(at: 1), in: html) {
+                    return decodeEntities(String(html[range]))
+                }
+            }
+            return nil
+        }
+
+        var title = meta("og:title")?
+            .replacingOccurrences(of: "\u{200E}", with: "")      // Apple adds left-to-right marks
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        for suffix in [" on Apple\u{00A0}Music", " on Apple Music", " - Apple Music"] where title?.hasSuffix(suffix) == true {
+            title = String(title!.dropLast(suffix.count))
+        }
+        if title?.isEmpty == true { title = nil }
+        let image = meta("og:image").flatMap(URL.init(string:))
+        guard title != nil || image != nil else { return nil }
+        return (title, image)
+    }
+
+    private static func decodeEntities(_ s: String) -> String {
+        var out = s
+        for (entity, char) in [("&amp;", "&"), ("&quot;", "\""), ("&#39;", "'"), ("&#x27;", "'"),
+                               ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " ")] {
+            out = out.replacingOccurrences(of: entity, with: char)
+        }
+        return out
     }
 
     // MARK: - iCloud sync (key-value storage)
