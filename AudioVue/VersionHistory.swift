@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.71", notes: "Privacy links to the full policy at joyrenewed.com, and its \"When the app uses the internet\" section now covers every artwork and name lookup."),
         .init(version: "1.0.70", notes: "About now links to the developer's website, joyrenewed.com."),
         .init(version: "1.0.69", notes: "The developer is now shown as Renewed Joy Creative Inc. on the About and Privacy screens."),
         .init(version: "1.0.68", notes: "Help & FAQ lists Era 100 (including as surrounds) as tested."),

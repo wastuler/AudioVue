@@ -16,7 +16,8 @@ enum AppInfo {
     /// account page and every mention of a Sonos account are hidden. Set to true (and fill
     /// in SonosCredentials.swift) to bring it back.
     static let sonosAccountEnabled = false
-    static let privacyPolicyURL = ""    // hosted policy page for the App Store, e.g. "https://yourname.dev/audiovue/privacy"
+    static let privacyPolicyURL = "https://joyrenewed.com/audiovue/privacy/"
+    static let supportURL = "https://joyrenewed.com/audiovue/support/"
     static let privacyEffectiveDate = "November 30, 2026"
 
     // Read from Info.plist so they always match the build.

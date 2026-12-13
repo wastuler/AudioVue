@@ -31,7 +31,7 @@ struct PrivacyView: View {
 
             section("When the app uses the internet",
                     icon: "globe",
-                    text: "When you add a Spotify or Apple Music link, the app asks Spotify (oEmbed) or Apple (iTunes Lookup) for that item's title and artwork. Only the link you added is sent. Artwork for what's playing is loaded from your speakers or the music service. These requests contain no personal information from \(AppInfo.appName).")
+                    text: "To show names and artwork for the sources you add, the app may contact Spotify (oEmbed), Apple (iTunes Lookup and public Apple Music pages) and Deezer (public API) for links from those services, public web pages for TIDAL links and radio stations, and radio stream addresses you add. Only the link or address you added is sent. Artwork for what's playing is loaded from your speakers or the music service. These requests contain no personal information from \(AppInfo.appName).")
 
             if AppInfo.sonosAccountEnabled {
                 section("Sonos account (optional)",

@@ -21,6 +21,11 @@ struct AboutView: View {
                     } label: {
                         Label("Help & FAQ", systemImage: "questionmark.circle")
                     }
+                    if let url = URL(string: AppInfo.supportURL), !AppInfo.supportURL.isEmpty {
+                        Link(destination: url) {
+                            Label("Support Website", systemImage: "safari")
+                        }
+                    }
                 }
 
                 Section("App") {
