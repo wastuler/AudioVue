@@ -269,17 +269,19 @@ struct NowPlayingView: View {
         }
     }
 
-    /// Volume slider with its name and current level above it, − / + buttons for exact
-    /// one-step changes (hold to keep stepping), and 0 and 100 at the slider's ends:
+    /// Volume slider with its name and − / + buttons above it (exact one-step changes; hold to
+    /// keep stepping), the current level riding directly above the slider's knob, and 0 and 100
+    /// at the slider's ends:
     ///
-    ///     Volume               (−) 37 (+)
-    ///     🔈  0 ━━━━━━●───────── 100
+    ///     Volume                    (−) (+)
+    ///                  37
+    ///     🔈  0 ━━━━━━━●──────────── 100
     private func volumeControl<Leading: View>(title: String, value: Double, muted: Bool,
                                               set: @escaping (Double) -> Void,
                                               @ViewBuilder leading: () -> Leading) -> some View {
         let level = Int(value.rounded())
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
                 Text(title)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -287,30 +289,39 @@ struct NowPlayingView: View {
                 stepButton("minus", label: "Volume down", disabled: level <= 0) {
                     set(Double(max(0, level - 1)))
                 }
-                Text(muted ? "Muted" : "\(level)")
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(muted ? Color.red : Color.primary)
-                    .contentTransition(.numericText(value: Double(level)))
-                    .frame(minWidth: 44)
                 stepButton("plus", label: "Volume up", disabled: level >= 100) {
                     set(Double(min(100, level + 1)))
                 }
             }
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 leading()
+                Text("0")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 Slider(value: Binding(get: { value }, set: set), in: 0...100) {
                     Text(title)
-                } minimumValueLabel: {
-                    Text("0")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                } maximumValueLabel: {
-                    Text("100")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                }
+                .overlay(alignment: .topLeading) {
+                    // The level, kept centred over the knob as it moves.
+                    GeometryReader { geo in
+                        let knobRadius: CGFloat = 14
+                        let x = knobRadius + CGFloat(min(max(value, 0), 100) / 100) * (geo.size.width - 2 * knobRadius)
+                        Text(muted ? "Muted" : "\(level)")
+                            .font(.headline.monospacedDigit())
+                            .foregroundStyle(muted ? Color.red : Color.primary)
+                            .contentTransition(.numericText(value: Double(level)))
+                            .fixedSize()
+                            .position(x: x, y: -12)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
                 .accessibilityValue(muted ? "Muted, \(level) percent" : "\(level) percent")
+                Text("100")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
+            .padding(.top, 22)   // room for the level above the knob
         }
     }
 

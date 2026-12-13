@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.62", notes: "The volume level now sits directly above the slider's knob and moves with it."),
         .init(version: "1.0.61", notes: "Volume − and + buttons next to the level change the volume one step at a time. Hold to keep going."),
         .init(version: "1.0.60", notes: "Clearer volume: the current level is shown large above the slider (or \"Muted\"), with 0 and 100 marked at the slider's ends."),
         .init(version: "1.0.59", notes: "Help & FAQ explains how to delete a source tile."),
