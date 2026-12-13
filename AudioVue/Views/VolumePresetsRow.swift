@@ -5,6 +5,8 @@ import SwiftUI
 /// long-press a preset to rename or delete it.
 struct VolumePresetsRow: View {
     @Environment(VolumePresets.self) private var store
+    @Environment(ProStore.self) private var pro
+    @State private var proPrompt: ProPrompt?
     let player: GroupPlayer
 
     @State private var renaming: VolumePreset?
@@ -31,7 +33,12 @@ struct VolumePresetsRow: View {
                 }
 
                 Button {
-                    store.save(level: currentLevel, for: roomID)
+                    // Saving presets is Pro; using presets you already have stays free.
+                    if pro.isPro {
+                        store.save(level: currentLevel, for: roomID)
+                    } else {
+                        proPrompt = ProPrompt(reason: "Saving volume presets is part of AudioVue Pro.")
+                    }
                 } label: {
                     Label(alreadySaved ? "Saved" : "Save \(currentLevel)",
                           systemImage: alreadySaved ? "checkmark" : "plus")
@@ -48,6 +55,9 @@ struct VolumePresetsRow: View {
                                                  : "Save volume \(currentLevel) as a preset")
             }
             .padding(.vertical, 2)
+        }
+        .sheet(item: $proPrompt) { prompt in
+            ProPaywallView(reason: prompt.reason)
         }
         .alert("Name This Preset", isPresented: $showingRename) {
             TextField("Dinner, Party, Late night…", text: $renameText)

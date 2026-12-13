@@ -6,7 +6,9 @@ struct AboutView: View {
     @Environment(SonosSystem.self) private var system
     @Environment(SonosAccount.self) private var account
     @Environment(SavedSources.self) private var sources
+    @Environment(ProStore.self) private var pro
     @Environment(\.dismiss) private var dismiss
+    @State private var proPrompt: ProPrompt?
 
     @State private var copied = false
 
@@ -14,6 +16,29 @@ struct AboutView: View {
         NavigationStack {
             List {
                 header
+
+                Section {
+                    if pro.isPro {
+                        Button { proPrompt = ProPrompt(reason: nil) } label: {
+                            LabeledContent {
+                                Text("Unlocked").foregroundStyle(.green)
+                            } label: {
+                                Label("AudioVue Pro", systemImage: "checkmark.seal.fill")
+                            }
+                        }
+                        .tint(.primary)
+                    } else {
+                        Button { proPrompt = ProPrompt(reason: nil) } label: {
+                            Label("Unlock AudioVue Pro · \(pro.priceText)", systemImage: "star.circle.fill")
+                        }
+                        Button { Task { await pro.restore() } } label: {
+                            Label("Restore Purchases", systemImage: "arrow.clockwise.circle")
+                        }
+                        if let message = pro.message {
+                            Text(message).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
 
                 Section {
                     NavigationLink {
@@ -56,7 +81,14 @@ struct AboutView: View {
 
                 Section {
                     Toggle(isOn: Binding(get: { sources.syncEnabled },
-                                         set: { sources.setSyncEnabled($0) })) {
+                                         set: { on in
+                                             // Turning sync on is a Pro feature; turning it off never is.
+                                             if on, !pro.isPro {
+                                                 proPrompt = ProPrompt(reason: "iCloud sync is part of AudioVue Pro.")
+                                             } else {
+                                                 sources.setSyncEnabled(on)
+                                             }
+                                         })) {
                         Label("Sync Sources with iCloud", systemImage: "icloud")
                     }
                     if sources.syncEnabled {
@@ -116,6 +148,9 @@ struct AboutView: View {
             }
             .navigationTitle("About")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: $proPrompt) { prompt in
+                ProPaywallView(reason: prompt.reason)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

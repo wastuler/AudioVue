@@ -1,0 +1,39 @@
+{
+  "identifier" : "5B6F3C2A-9E41-4D7B-8A1C-2F0D6E9B7A51",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "6756123401",
+      "localizations" : [
+        {
+          "description" : "Unlimited sources, internet radio, TIDAL and Deezer, volume presets and iCloud sync.",
+          "displayName" : "AudioVue Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "my.audiovue.pro",
+      "referenceName" : "AudioVue Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_developerTeamID" : "5Q42RLX5JC",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

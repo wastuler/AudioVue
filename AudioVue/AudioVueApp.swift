@@ -6,6 +6,7 @@ struct AudioVueApp: App {
     @State private var account = SonosAccount()
     @State private var sources = SavedSources()
     @State private var volumePresets = VolumePresets()
+    @State private var pro = ProStore()
 
     var body: some Scene {
         WindowGroup {
@@ -14,7 +15,9 @@ struct AudioVueApp: App {
                 .environment(account)
                 .environment(sources)
                 .environment(volumePresets)
+                .environment(pro)
                 .task { system.start() }
+                .task { await pro.start() }
         }
     }
 }

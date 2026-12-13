@@ -6,7 +6,9 @@ import SwiftUI
 /// share link, or an internet radio / audio link.
 struct AddSourceView: View {
     @Environment(SavedSources.self) private var sources
+    @Environment(ProStore.self) private var pro
     @Environment(\.dismiss) private var dismiss
+    @State private var proPrompt: ProPrompt?
     let host: String
 
     @State private var favorites: [SonosFavoriteItem] = []
@@ -59,6 +61,9 @@ struct AddSourceView: View {
             .safeAreaInset(edge: .bottom) { linkEntry }
             .navigationTitle("Add Source")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: $proPrompt) { prompt in
+                ProPaywallView(reason: prompt.reason)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -86,6 +91,8 @@ struct AddSourceView: View {
         return Button {
             if added {
                 sources.removeFavorite(uri: favorite.uri)
+            } else if let reason = tileLimitReason() {
+                proPrompt = ProPrompt(reason: reason)
             } else {
                 sources.addFavorite(favorite)
             }
@@ -259,9 +266,34 @@ struct AddSourceView: View {
         }
     }
 
+    /// Free includes `ProStore.freeTileLimit` tiles (TV and None don't count).
+    private func tileLimitReason() -> String? {
+        guard !pro.isPro, sources.items.count >= ProStore.freeTileLimit else { return nil }
+        return "Free includes \(ProStore.freeTileLimit) source tiles. Unlock Pro to add as many as you like."
+    }
+
+    /// Radio / audio links and TIDAL / Deezer links are Pro; Spotify, Apple Music and Sonos
+    /// Favorites are free (up to the tile limit).
+    private func proReason(forLink text: String) -> String? {
+        guard !pro.isPro else { return nil }
+        if let link = MusicLink(string: text) {
+            if link.service == .tidal || link.service == .deezer {
+                return "\(link.service.displayName) links are part of AudioVue Pro."
+            }
+        } else if StreamLink(string: text) != nil {
+            return "Internet radio and audio links are part of AudioVue Pro."
+        }
+        return tileLimitReason()
+    }
+
     private func addLink() {
         let text = linkText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        if MusicLink(string: text) != nil || StreamLink(string: text) != nil,
+           let reason = proReason(forLink: text) {
+            proPrompt = ProPrompt(reason: reason)
+            return
+        }
         if sources.addLink(text) {
             linkFailed = false
             linkMessage = "Added. It's now a tile under Sources."

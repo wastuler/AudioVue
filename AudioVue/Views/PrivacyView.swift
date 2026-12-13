@@ -39,6 +39,10 @@ struct PrivacyView: View {
                         text: "Signing in to a Sonos account is optional. You sign in on Sonos's own secure page, and \(AppInfo.appName) never sees your password. Information you share with Sonos, and music services you use through your speakers, are covered by their own privacy policies.")
             }
 
+            section("Purchases",
+                    icon: "creditcard",
+                    text: "AudioVue Pro is bought through Apple's App Store. Apple handles the payment, and \(AppInfo.appName) only learns whether Pro is unlocked. We never see your name, Apple Account or payment details.")
+
             section("Children",
                     icon: "figure.and.child.holdinghands",
                     text: "\(AppInfo.appName) doesn't knowingly collect any information from anyone, including children.")

@@ -153,6 +153,17 @@ extension HelpSection {
                      answer: "Open a room and tap **ⓘ**. You'll see each speaker's model, serial number, software version, IP and MAC address, with a Copy button. The home screen also lists model and serial under each room."),
         ]),
 
+        HelpSection(title: "AudioVue Pro", systemImage: "star.circle", items: [
+            HelpItem(question: "What's free and what's Pro?",
+                     answer: "**Free:** rooms, playback, volume, TV, None, Stop All Rooms, shuffle and repeat, grouping, speaker info, and up to **3 source tiles** from Spotify, Apple Music or your Sonos Favorites.\n\n**Pro:** unlimited source tiles, internet radio and audio links, TIDAL and Deezer links, saving volume presets, and iCloud sync."),
+            HelpItem(question: "How much is Pro, and is it a subscription?",
+                     answer: "It's a **one-time purchase**, not a subscription. You pay once and keep it. The price is shown on the upgrade screen (**About ▸ Unlock AudioVue Pro**)."),
+            HelpItem(question: "I bought Pro on another device. How do I get it here?",
+                     answer: "Sign in with the same Apple Account, then tap **About ▸ Restore Purchases**. If Family Sharing is on, family members can use it too."),
+            HelpItem(question: "What happens to things I set up before Pro?",
+                     answer: "They keep working. Extra tiles, saved presets and iCloud sync you already had stay as they are. Pro is only needed to add new ones."),
+        ]),
+
         HelpSection(title: "Sync and Privacy", systemImage: "lock.shield", items: [
             HelpItem(question: "Do my tiles sync to my other devices?",
                      answer: "Yes, through iCloud when **About ▸ Sync Sources with iCloud** is on and you're signed in to iCloud. Your tiles also come back after reinstalling."),
