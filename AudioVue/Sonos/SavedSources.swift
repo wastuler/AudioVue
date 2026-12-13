@@ -505,22 +505,37 @@ final class SavedSources {
         userChanged()
     }
 
-    /// Fills in titles and artwork for share links (favorites already come with both),
-    /// and station names for radio links.
+    /// Fills in missing titles and artwork for every kind of tile:
+    /// - Spotify: Spotify's public oEmbed service
+    /// - Apple Music albums and songs: Apple's iTunes lookup service
+    /// - Deezer: Deezer's public API
+    /// - Apple Music playlists, TIDAL, and any of the above that come back without art:
+    ///   the preview tags (og:title / og:image) on the item's public web page
+    /// - Radio and audio links: the station name from the stream, and artwork from the
+    ///   station's website (its preview image or app icon)
+    /// Sonos Favorites already come with their name and art from the speakers.
     func loadMissingDetails() async {
-        for source in items where source.title == nil && source.stream != nil {
-            guard let stream = source.stream else { continue }
-            let resolved = await StreamLink.resolve(stream)
+        for source in items where source.stream != nil && (source.title == nil || source.imageURL == nil) {
+            guard var stream = source.stream else { continue }
+            var name: String?
+            if source.title == nil {
+                let resolved = await StreamLink.resolve(stream)
+                stream = resolved.link
+                name = resolved.name ?? stream.hostName
+            }
+            var image: URL?
+            if source.imageURL == nil { image = await PagePreview.siteArtwork(for: stream) }
             guard let index = items.firstIndex(where: { $0.id == source.id }) else { continue }
-            items[index].stream = resolved.link
-            items[index].title = resolved.name ?? stream.hostName
+            items[index].stream = stream
+            if let name { items[index].title = name }
+            if let image { items[index].imageURL = image }
         }
-        for source in items where source.title == nil {
+        for source in items where source.link != nil && (source.title == nil || source.imageURL == nil) {
             guard let link = source.link,
                   let details = await Self.fetchDetails(for: link),
                   let index = items.firstIndex(where: { $0.id == source.id }) else { continue }
-            items[index].title = details.title
-            items[index].imageURL = details.image
+            if items[index].title == nil, let title = details.title { items[index].title = title }
+            if items[index].imageURL == nil, let image = details.image { items[index].imageURL = image }
         }
         save()
         if syncEnabled, localModified >= cloud.double(forKey: cloudModifiedKey), localModified > 0 {
@@ -528,7 +543,23 @@ final class SavedSources {
         }
     }
 
+    /// Title and artwork for a share link: the service's own lookup first, then the
+    /// public web page's preview tags for anything still missing.
     private static func fetchDetails(for link: MusicLink) async -> (title: String?, image: URL?)? {
+        let primary = await serviceDetails(for: link)
+        if primary?.title != nil, primary?.image != nil { return primary }
+        var page = link.webURL
+        if page == nil, link.service == .appleMusic {
+            let kind = link.kind == .track ? "song" : link.kind.rawValue
+            page = URL(string: "https://music.apple.com/\(link.country ?? "us")/\(kind)/\(link.itemID)")
+        }
+        guard let page, let preview = await PagePreview.fetch(page) else { return primary }
+        let title = primary?.title ?? preview.title.map(PagePreview.cleanTitle)
+        let image = primary?.image ?? preview.image
+        return (title == nil && image == nil) ? nil : (title, image)
+    }
+
+    private static func serviceDetails(for link: MusicLink) async -> (title: String?, image: URL?)? {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
 
@@ -546,8 +577,8 @@ final class SavedSources {
 
         case .appleMusic:
             // iTunes Lookup API covers albums and songs. Playlists come from the public
-            // playlist web page instead (see appleMusicPlaylistDetails).
-            if link.kind == .playlist { return await appleMusicPlaylistDetails(for: link) }
+            // playlist web page instead (see fetchDetails / PagePreview).
+            guard link.kind != .playlist else { return nil }
             struct Lookup: Decodable {
                 struct Result: Decodable { let collectionName: String?; let trackName: String?; let artworkUrl100: String? }
                 let results: [Result]
@@ -578,60 +609,8 @@ final class SavedSources {
             return (item.title, art.flatMap(URL.init(string:)))
 
         case .tidal:
-            return nil   // TIDAL has no public lookup; the tile shows "TIDAL Playlist" etc.
+            return nil   // No public TIDAL lookup; fetchDetails reads the TIDAL web page instead.
         }
-    }
-
-    /// Name and cover of an Apple Music playlist, read from the preview tags (og:title,
-    /// og:image) on its public music.apple.com page, the same tags Messages uses for link
-    /// previews. No account needed. If Apple changes the page, this just returns nil and the
-    /// tile keeps its plain icon.
-    private static func appleMusicPlaylistDetails(for link: MusicLink) async -> (title: String?, image: URL?)? {
-        let page = link.originalURL.flatMap(URL.init(string:))
-            ?? URL(string: "https://music.apple.com/\(link.country ?? "us")/playlist/\(link.itemID)")
-        guard let page else { return nil }
-        var request = URLRequest(url: page, timeoutInterval: 10)
-        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
-                         forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        let html = String(decoding: data.prefix(400_000), as: UTF8.self)
-
-        func meta(_ property: String) -> String? {
-            // <meta property="og:title" content="…"> (attributes in either order)
-            let patterns = [
-                #"<meta[^>]+(?:property|name)="\#(property)"[^>]+content="([^"]*)""#,
-                #"<meta[^>]+content="([^"]*)"[^>]+(?:property|name)="\#(property)""#,
-            ]
-            for pattern in patterns {
-                if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
-                   let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
-                   let range = Range(match.range(at: 1), in: html) {
-                    return decodeEntities(String(html[range]))
-                }
-            }
-            return nil
-        }
-
-        var title = meta("og:title")?
-            .replacingOccurrences(of: "\u{200E}", with: "")      // Apple adds left-to-right marks
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        for suffix in [" on Apple\u{00A0}Music", " on Apple Music", " - Apple Music"] where title?.hasSuffix(suffix) == true {
-            title = String(title!.dropLast(suffix.count))
-        }
-        if title?.isEmpty == true { title = nil }
-        let image = meta("og:image").flatMap(URL.init(string:))
-        guard title != nil || image != nil else { return nil }
-        return (title, image)
-    }
-
-    private static func decodeEntities(_ s: String) -> String {
-        var out = s
-        for (entity, char) in [("&amp;", "&"), ("&quot;", "\""), ("&#39;", "'"), ("&#x27;", "'"),
-                               ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " ")] {
-            out = out.replacingOccurrences(of: entity, with: char)
-        }
-        return out
     }
 
     // MARK: - iCloud sync (key-value storage)
@@ -729,5 +708,104 @@ final class SavedSources {
         if let data = try? JSONEncoder().encode(items) {
             UserDefaults.standard.set(data, forKey: storageKey)
         }
+    }
+}
+
+// MARK: - Web page previews (artwork and names for any source)
+
+/// Reads the link-preview tags that web pages publish for Messages, social apps and search
+/// engines (og:title, og:image, twitter:image, apple-touch-icon). No account needed. If a
+/// page changes or can't be reached, these return nil and the tile keeps its plain icon.
+enum PagePreview {
+    private static let agents = [
+        // A normal browser first, then a link-preview fetcher, which some sites
+        // (single-page apps like TIDAL) answer with their preview tags.
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+        "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+    ]
+
+    /// The page's title and preview image (or app icon when it has no preview image).
+    static func fetch(_ page: URL) async -> (title: String?, image: URL?)? {
+        var best: (title: String?, image: URL?)?
+        for agent in agents {
+            var request = URLRequest(url: page, timeoutInterval: 8)
+            request.setValue(agent, forHTTPHeaderField: "User-Agent")
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  (http.mimeType ?? "text/html").contains("html") else { continue }
+            let html = String(decoding: data.prefix(400_000), as: UTF8.self)
+            let base = http.url ?? page
+
+            let title = meta("og:title", in: html) ?? meta("twitter:title", in: html)
+            let image = (meta("og:image", in: html) ?? meta("og:image:secure_url", in: html)
+                         ?? meta("twitter:image", in: html) ?? touchIcon(in: html))
+                .flatMap { URL(string: $0, relativeTo: base)?.absoluteURL }
+            if image != nil { return (title, image) }
+            if title != nil, best == nil { best = (title, nil) }
+        }
+        return best
+    }
+
+    /// Artwork for a radio or audio link, taken from the station's website: first the
+    /// stream's own host, then its main domain (ice1.somafm.com → somafm.com).
+    static func siteArtwork(for stream: StreamLink) async -> URL? {
+        guard let comps = URLComponents(string: stream.url), let host = comps.host?.lowercased() else { return nil }
+        var hosts = [host]
+        let labels = host.split(separator: ".")
+        if labels.count > 2 { hosts.append(labels.suffix(2).joined(separator: ".")) }
+        for candidate in hosts {
+            for scheme in ["https", "http"] {
+                guard let url = URL(string: "\(scheme)://\(candidate)/") else { continue }
+                if let image = await fetch(url)?.image { return image }
+            }
+        }
+        return nil
+    }
+
+    /// Removes service names that pages add to their titles ("… on Apple Music", "… | TIDAL").
+    static func cleanTitle(_ raw: String) -> String {
+        var title = raw.replacingOccurrences(of: "\u{200E}", with: "")      // left-to-right marks
+            .replacingOccurrences(of: "\u{00A0}", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        for service in ["Apple Music", "TIDAL", "Tidal", "Deezer", "Spotify"] {
+            for joiner in [" on ", " | ", " - ", " – "] where title.hasSuffix(joiner + service) {
+                title = String(title.dropLast((joiner + service).count))
+            }
+        }
+        return title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func meta(_ property: String, in html: String) -> String? {
+        // <meta property="og:image" content="…"> with the attributes in either order.
+        let name = NSRegularExpression.escapedPattern(for: property)
+        let patterns = [
+            #"<meta[^>]+(?:property|name)=["']\#(name)["'][^>]+content=["']([^"']*)["']"#,
+            #"<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']\#(name)["']"#,
+        ]
+        for pattern in patterns {
+            if let value = firstCapture(pattern, in: html), !value.isEmpty { return decodeEntities(value) }
+        }
+        return nil
+    }
+
+    private static func touchIcon(in html: String) -> String? {
+        firstCapture(#"<link[^>]+rel=["']apple-touch-icon[^"']*["'][^>]+href=["']([^"']+)["']"#, in: html)
+            ?? firstCapture(#"<link[^>]+href=["']([^"']+)["'][^>]+rel=["']apple-touch-icon[^"']*["']"#, in: html)
+    }
+
+    private static func firstCapture(_ pattern: String, in html: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+              let range = Range(match.range(at: 1), in: html) else { return nil }
+        return String(html[range])
+    }
+
+    private static func decodeEntities(_ s: String) -> String {
+        var out = s
+        for (entity, char) in [("&amp;", "&"), ("&quot;", "\""), ("&#39;", "'"), ("&#x27;", "'"),
+                               ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " ")] {
+            out = out.replacingOccurrences(of: entity, with: char)
+        }
+        return out
     }
 }
