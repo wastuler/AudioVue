@@ -44,6 +44,14 @@ final class GroupPlayer {
         if let favorite = source.favorite, !favorite.isQueueable {
             return Self.sameStream(favorite.uri, mediaURI)
         }
+        if let stream = source.stream {
+            // Sonos may report the link as given or in its "x-rincon-mp3radio://" form.
+            let strip = { (s: String) -> String in
+                guard let r = s.range(of: "://") else { return s }
+                return String(s[r.upperBound...])
+            }
+            return strip(stream.streamURL) == strip(mediaURI) || strip(stream.url) == strip(mediaURI)
+        }
         return mediaURI.hasPrefix("x-rincon-queue:") && startedSourceID == source.id
     }
 
@@ -210,6 +218,8 @@ final class GroupPlayer {
                                                coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
             } else if let favorite = source.favorite {
                 try await device.playFavorite(favorite, coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
+            } else if let stream = source.stream {
+                try await device.playStream(stream, title: source.displayTitle)
             }
         }
         if replaceQueue, errorMessage == nil { rememberStarted(source.id) }

@@ -1,9 +1,10 @@
 import Foundation
 import Observation
 
-// MARK: - Share links (Spotify, Apple Music)
+// MARK: - Share links (Spotify, Apple Music, TIDAL, Deezer)
 
 /// A playlist, album or track from a streaming service, parsed from a share link.
+/// The service must be added in the Sonos app; AudioVue never signs in to it.
 ///
 /// Supported:
 /// - Spotify:     https://open.spotify.com/{playlist|album|track}/ID   or  spotify:{kind}:ID
@@ -11,14 +12,30 @@ import Observation
 ///                https://music.apple.com/us/album/name/123?i=456      (song)
 ///                https://music.apple.com/us/song/name/456             (song)
 ///                https://music.apple.com/us/playlist/name/pl.abc…     (playlist)
+/// - TIDAL:       https://tidal.com/browse/{playlist|album|track}/ID   (also listen.tidal.com)
+/// - Deezer:      https://www.deezer.com/us/{playlist|album|track}/ID
 struct MusicLink: Codable, Hashable {
     enum Service: String, Codable {
-        case spotify, appleMusic
+        case spotify, appleMusic, tidal, deezer
 
-        var displayName: String { self == .spotify ? "Spotify" : "Apple Music" }
+        var displayName: String {
+            switch self {
+            case .spotify:    return "Spotify"
+            case .appleMusic: return "Apple Music"
+            case .tidal:      return "TIDAL"
+            case .deezer:     return "Deezer"
+            }
+        }
 
         /// Sonos service type numbers to try (service ID × 256 + 7). Spotify differs by region.
-        var sonosServiceNumbers: [String] { self == .spotify ? ["2311", "3079"] : ["52231"] }
+        var sonosServiceNumbers: [String] {
+            switch self {
+            case .spotify:    return ["2311", "3079"]
+            case .appleMusic: return ["52231"]
+            case .tidal:      return ["44551"]
+            case .deezer:     return ["519"]
+            }
+        }
     }
 
     enum Kind: String, Codable {
@@ -62,6 +79,10 @@ struct MusicLink: Codable, Hashable {
             return "spotify:\(kind.rawValue):\(itemID)"
         case .appleMusic:
             return "\(kind == .track ? "song" : kind.rawValue):\(itemID)"
+        case .tidal:
+            return "tidal:\(kind.rawValue):\(itemID)"
+        case .deezer:
+            return "deezer:\(kind.rawValue):\(itemID)"
         }
     }
 
@@ -70,6 +91,8 @@ struct MusicLink: Codable, Hashable {
         switch service {
         case .spotify:    return URL(string: "https://open.spotify.com/\(kind.rawValue)/\(itemID)")
         case .appleMusic: return nil
+        case .tidal:      return URL(string: "https://tidal.com/browse/\(kind.rawValue)/\(itemID)")
+        case .deezer:     return URL(string: "https://www.deezer.com/\(kind.rawValue)/\(itemID)")
         }
     }
 
@@ -121,6 +144,19 @@ struct MusicLink: Codable, Hashable {
             }
             return
         }
+
+        // TIDAL: tidal.com/browse/album/ID, tidal.com/album/ID, listen.tidal.com/playlist/UUID
+        // Deezer: www.deezer.com/us/playlist/ID, deezer.com/album/ID
+        let isTidal = host == "tidal.com" || host.hasSuffix(".tidal.com")
+        let isDeezer = host == "deezer.com" || host.hasSuffix(".deezer.com")
+        if isTidal || isDeezer {
+            guard let index = path.firstIndex(where: { Kind(rawValue: $0) != nil }),
+                  index + 1 < path.count,
+                  let kind = Kind(rawValue: path[index]),
+                  Self.isSafeID(path[index + 1]) else { return nil }
+            self.init(service: isTidal ? .tidal : .deezer, kind: kind, itemID: path[index + 1], originalURL: text)
+            return
+        }
         return nil
     }
 
@@ -135,12 +171,21 @@ struct MusicLink: Codable, Hashable {
         return "\(service.displayName) \(kindName)"
     }
 
-    /// Finds the first supported link in arbitrary text (for example a share message that
-    /// contains a link). Returns the link and the exact URL text that was matched.
-    /// A friendly explanation when the text is a YouTube or YouTube Music link,
-    /// which Sonos can't play from a link. Nil for anything else.
+    /// A friendly explanation for links Sonos can't play from a link (YouTube, YouTube Music,
+    /// Deezer short links, and services that only work through Sonos Favorites).
+    /// Nil for anything else.
     static func youTubeHint(for text: String) -> String? {
         let lower = text.lowercased()
+        if lower.contains("deezer.page.link") || lower.contains("link.deezer.com") {
+            return "That's a Deezer short link. Open it in Safari, then copy the full deezer.com address and paste that here."
+        }
+        if lower.contains("tidal.com") || lower.contains("deezer.com") {
+            return "Use a TIDAL or Deezer playlist, album or track link."
+        }
+        for service in ["music.amazon", "amazon.com/music", "pandora.com", "soundcloud.com", "qobuz.com"]
+        where lower.contains(service) {
+            return "That service can't play from a link. In the Sonos app, add it to Sonos Favorites, then pick it from the Sonos Favorites list above."
+        }
         if lower.contains("music.youtube.com") {
             return "YouTube Music links can't play on Sonos from a link. In the Sonos app, add the playlist or album to Sonos Favorites, then pick it from the Sonos Favorites list above."
         }
@@ -150,6 +195,8 @@ struct MusicLink: Codable, Hashable {
         return nil
     }
 
+    /// Finds the first supported link in arbitrary text (for example a share message that
+    /// contains a link). Returns the link and the exact URL text that was matched.
     static func firstValid(in text: String) -> (link: MusicLink, text: String)? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count < 5_000 else { return nil }
@@ -199,6 +246,115 @@ struct MusicLink: Codable, Hashable {
     }
 }
 
+// MARK: - Internet radio and audio links
+
+/// A direct audio link: an internet radio stream (…/stream.mp3, …/live.aac), a station
+/// playlist file (.pls / .m3u, resolved to the stream inside it), or an audio file such as
+/// a podcast episode. Sonos plays these directly, with no account.
+struct StreamLink: Codable, Hashable {
+    /// The link as added.
+    let url: String
+    /// The stream Sonos plays (differs from `url` for .pls / .m3u playlist files).
+    var playURL: String?
+
+    private static let audioExtensions: Set<String> = ["mp3", "aac", "m4a", "ogg", "opus", "flac", "wav", "pls", "m3u", "m3u8"]
+    private static let streamWords = ["stream", "listen", "live", "radio", "icecast", "shoutcast", "/;"]
+
+    init(url: String, playURL: String? = nil) {
+        self.url = url
+        self.playURL = playURL
+    }
+
+    /// Accepts http(s) links that look like audio: an audio file extension, a stream port
+    /// (e.g. :8000), or stream words such as "stream" or "listen" in the address.
+    init?(string: String) {
+        let text = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let comps = URLComponents(string: text),
+              let scheme = comps.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = comps.host?.lowercased(), host.contains(".") else { return nil }
+        // Links for music services and video sites are handled (or explained) elsewhere.
+        let blocked = ["spotify.com", "apple.com", "tidal.com", "deezer.com", "youtube.com", "youtu.be",
+                       "amazon.", "pandora.com", "soundcloud.com", "qobuz.com"]
+        guard !blocked.contains(where: { host.contains($0) }) else { return nil }
+
+        let path = comps.path.lowercased()
+        let ext = (path as NSString).pathExtension
+        let looksLikeAudio = Self.audioExtensions.contains(ext)
+            || comps.port != nil
+            || Self.streamWords.contains { (host + path).contains($0) }
+        guard looksLikeAudio else { return nil }
+        self.init(url: text)
+    }
+
+    var hostName: String {
+        URLComponents(string: url)?.host.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 } ?? "Web Radio"
+    }
+
+    var isPlaylistFile: Bool {
+        let ext = ((URLComponents(string: url)?.path ?? "") as NSString).pathExtension.lowercased()
+        return ext == "pls" || ext == "m3u"
+    }
+
+    /// The URL to hand to Sonos.
+    var streamURL: String { playURL ?? url }
+
+    /// Finds the first link in arbitrary text that looks like an audio stream.
+    static func firstValid(in text: String) -> (link: StreamLink, text: String)? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count < 5_000 else { return nil }
+        if let link = StreamLink(string: trimmed) { return (link, trimmed) }
+        if let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) {
+            let range = NSRange(trimmed.startIndex..., in: trimmed)
+            for match in detector.matches(in: trimmed, options: [], range: range) {
+                guard let url = match.url?.absoluteString else { continue }
+                if let link = StreamLink(string: url) { return (link, url) }
+            }
+        }
+        return nil
+    }
+
+    /// Opens a .pls / .m3u file to find the stream inside, and reads the station's name
+    /// from the stream's "icy-name" header when it has one.
+    static func resolve(_ link: StreamLink) async -> (link: StreamLink, name: String?) {
+        var resolved = link
+        var name: String?
+
+        if link.isPlaylistFile, let url = URL(string: link.url),
+           let (data, _) = try? await URLSession.shared.data(from: url),
+           let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) {
+            for raw in text.components(separatedBy: .newlines) {
+                let line = raw.trimmingCharacters(in: .whitespaces)
+                let lower = line.lowercased()
+                if lower.hasPrefix("title1="), name == nil {
+                    name = String(line.dropFirst(7)).trimmingCharacters(in: .whitespaces)
+                } else if lower.hasPrefix("#extinf:"), name == nil, let comma = line.firstIndex(of: ",") {
+                    name = String(line[line.index(after: comma)...]).trimmingCharacters(in: .whitespaces)
+                }
+                let candidate = lower.hasPrefix("file1=") ? String(line.dropFirst(6)) : line
+                if resolved.playURL == nil, candidate.lowercased().hasPrefix("http") {
+                    resolved.playURL = candidate.trimmingCharacters(in: .whitespaces)
+                }
+            }
+        }
+
+        // Ask the stream for its station name; stop as soon as the headers arrive.
+        if let url = URL(string: resolved.streamURL) {
+            var request = URLRequest(url: url, timeoutInterval: 8)
+            request.setValue("1", forHTTPHeaderField: "Icy-MetaData")
+            if let (bytes, response) = try? await URLSession.shared.bytes(for: request) {
+                bytes.task.cancel()
+                if let http = response as? HTTPURLResponse,
+                   let icy = http.value(forHTTPHeaderField: "icy-name"),
+                   !icy.trimmingCharacters(in: .whitespaces).isEmpty {
+                    name = icy.trimmingCharacters(in: .whitespaces)
+                }
+            }
+        }
+        if let n = name, n.isEmpty || n.count > 80 { name = nil }
+        return (resolved, name)
+    }
+}
+
 // MARK: - Sonos Favorites (Pandora, radio, Apple Music stations, anything starred in the Sonos app)
 
 struct SonosFavorite: Codable, Hashable {
@@ -219,16 +375,19 @@ struct SonosFavorite: Codable, Hashable {
 struct SavedSource: Codable, Identifiable, Hashable {
     var link: MusicLink?
     var favorite: SonosFavorite?
+    var stream: StreamLink?
     var title: String?
     var imageURL: URL?
 
     var id: String {
         if let link { return "\(link.service.rawValue):\(link.serviceURI)" }
+        if let stream { return "web:\(stream.url)" }
         return "fav:\(favorite?.uri ?? UUID().uuidString)"
     }
 
     var displayTitle: String {
         if let title, !title.isEmpty { return title }
+        if let stream { return stream.hostName }
         guard let link else { return "Sonos Favorite" }
         switch link.kind {
         case .playlist: return "\(link.service.displayName) Playlist"
@@ -239,6 +398,7 @@ struct SavedSource: Codable, Identifiable, Hashable {
 
     var serviceLabel: String {
         if let link { return link.service.displayName }
+        if stream != nil { return "Web radio" }
         return favorite?.serviceName.flatMap { $0.isEmpty ? nil : $0 } ?? "Sonos Favorite"
     }
 
@@ -246,6 +406,7 @@ struct SavedSource: Codable, Identifiable, Hashable {
 
     var systemImage: String {
         if let link { return link.kind == .track ? "music.note" : "music.note.list" }
+        if stream != nil { return "antenna.radiowaves.left.and.right" }
         return favorite?.isQueueable == true ? "music.note.list" : "dot.radiowaves.left.and.right"
     }
 }
@@ -301,11 +462,18 @@ final class SavedSources {
         items.contains { $0.favorite?.uri == uri }
     }
 
-    /// Adds a Spotify or Apple Music share link. Returns false if the link isn't recognised.
+    /// Adds a music service share link or an internet radio / audio link.
+    /// Returns false if the link isn't recognised.
     @discardableResult
     func addLink(_ text: String) -> Bool {
-        guard let link = MusicLink(string: text) else { return false }
-        let source = SavedSource(link: link)
+        let source: SavedSource
+        if let link = MusicLink(string: text) {
+            source = SavedSource(link: link)
+        } else if let stream = StreamLink(string: text) {
+            source = SavedSource(stream: stream)
+        } else {
+            return false
+        }
         if !items.contains(where: { $0.id == source.id }) {
             items.append(source)
             userChanged()
@@ -334,8 +502,16 @@ final class SavedSources {
         userChanged()
     }
 
-    /// Fills in titles and artwork for share links (favorites already come with both).
+    /// Fills in titles and artwork for share links (favorites already come with both),
+    /// and station names for radio links.
     func loadMissingDetails() async {
+        for source in items where source.title == nil && source.stream != nil {
+            guard let stream = source.stream else { continue }
+            let resolved = await StreamLink.resolve(stream)
+            guard let index = items.firstIndex(where: { $0.id == source.id }) else { continue }
+            items[index].stream = resolved.link
+            items[index].title = resolved.name ?? stream.hostName
+        }
         for source in items where source.title == nil {
             guard let link = source.link,
                   let details = await Self.fetchDetails(for: link),
@@ -381,6 +557,24 @@ final class SavedSources {
             let title = link.kind == .track ? (first.trackName ?? first.collectionName) : first.collectionName
             let art = first.artworkUrl100?.replacingOccurrences(of: "100x100", with: "600x600")
             return (title, art.flatMap(URL.init(string:)))
+
+        case .deezer:
+            // Deezer's public API (no account needed).
+            struct Item: Decodable {
+                struct Album: Decodable { let coverXl: String? }
+                let title: String?
+                let pictureXl: String?
+                let coverXl: String?
+                let album: Album?
+            }
+            guard let url = URL(string: "https://api.deezer.com/\(link.kind.rawValue)/\(link.itemID)"),
+                  let (data, _) = try? await URLSession.shared.data(from: url),
+                  let item = try? decoder.decode(Item.self, from: data) else { return nil }
+            let art = item.pictureXl ?? item.coverXl ?? item.album?.coverXl
+            return (item.title, art.flatMap(URL.init(string:)))
+
+        case .tidal:
+            return nil   // TIDAL has no public lookup; the tile shows "TIDAL Playlist" etc.
         }
     }
 

@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// One "Add Source" panel: the Sonos Favorites saved in the Sonos app (Pandora stations,
-/// radio, Apple Music, Amazon Music, playlists…) to add or remove as Sources tiles, plus a
-/// box pinned at the bottom for pasting a Spotify or Apple Music share link.
+/// radio, Apple Music, Amazon Music, playlists…) to add or remove as Sources tiles, example
+/// links, and a box pinned at the bottom for pasting a Spotify, Apple Music, TIDAL or Deezer
+/// share link, or an internet radio / audio link.
 struct AddSourceView: View {
     @Environment(SavedSources.self) private var sources
     @Environment(\.dismiss) private var dismiss
@@ -32,18 +33,27 @@ struct AddSourceView: View {
                         Text("Tap to add or remove a tile. To add more here, star a station, playlist or album in the Sonos app.")
                     }
                 }
+                if !loading, let errorText {
+                    Section("Sonos Favorites") {
+                        Label {
+                            Text("Couldn't load your Sonos Favorites. \(errorText)")
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                        }
+                        .font(.subheadline)
+                    }
+                } else if !loading, favorites.isEmpty {
+                    Section("Sonos Favorites") {
+                        Text("No Sonos Favorites yet. In the Sonos app, open a Pandora station, playlist or album and tap ••• ▸ Add to Sonos Favorites. Then come back here.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if !loading { exampleLinksSection }
             }
             .overlay {
                 if loading {
                     ProgressView("Loading Sonos Favorites…")
-                } else if let errorText {
-                    ContentUnavailableView("Couldn't Load Favorites",
-                                           systemImage: "exclamationmark.triangle",
-                                           description: Text(errorText))
-                } else if favorites.isEmpty {
-                    ContentUnavailableView("No Sonos Favorites",
-                                           systemImage: "star",
-                                           description: Text("In the Sonos app, open a Pandora station, playlist or album and tap ••• ▸ Add to Sonos Favorites. Then come back here."))
                 }
             }
             .safeAreaInset(edge: .bottom) { linkEntry }
@@ -106,6 +116,53 @@ struct AddSourceView: View {
         .accessibilityLabel(added ? "Remove \(favorite.title)" : "Add \(favorite.title)")
     }
 
+    // MARK: Example links
+
+    /// Kinds of links that work, with an example of each. Tap a real example to put it in the box.
+    private var exampleLinksSection: some View {
+        Section {
+            ForEach(ExampleLink.all) { example in
+                Button {
+                    guard let text = example.fillText else { return }
+                    linkText = text
+                    linkFailed = false
+                    linkMessage = "Example ready. Tap Add to make it a tile."
+                } label: {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: example.systemImage)
+                            .font(.body)
+                            .foregroundStyle(.tint)
+                            .frame(width: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(example.service).font(.subheadline.weight(.medium))
+                            Text(example.display)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                            if let note = example.note {
+                                Text(note).font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        if example.fillText != nil {
+                            Image(systemName: "arrow.down.to.line")
+                                .font(.caption)
+                                .foregroundStyle(.tint)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(example.fillText == nil)
+                .accessibilityHint(example.fillText == nil ? "Example format" : "Puts this link in the box")
+            }
+        } header: {
+            Text("Example Links")
+        } footer: {
+            Text("Music services must be added in the Sonos app. Radio and audio links need no account. Amazon Music, Pandora, YouTube Music and SoundCloud work through Sonos Favorites instead.")
+        }
+    }
+
     // MARK: Link entry (pinned at the bottom)
 
     private var linkEntry: some View {
@@ -116,7 +173,7 @@ struct AddSourceView: View {
             HStack(spacing: 8) {
                 // Link box with a clear (x) button inside it, like a search field.
                 HStack(spacing: 4) {
-                    TextField("Spotify or Apple Music link", text: $linkText)
+                    TextField("Music service or radio link", text: $linkText)
                         .textFieldStyle(.plain)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -161,7 +218,7 @@ struct AddSourceView: View {
                     .buttonBorderShape(.capsule)
                     .disabled(linkText.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Text(linkMessage ?? "In Spotify or Apple Music, tap Share ▸ Copy Link, then tap Paste and Add.")
+            Text(linkMessage ?? "In Spotify, Apple Music, TIDAL or Deezer, tap Share ▸ Copy Link, then tap Paste and Add. Radio stream links work too.")
                 .font(.caption)
                 .foregroundStyle(linkMessage == nil ? Color.secondary : (linkFailed ? Color.red : Color.green))
         }
@@ -172,18 +229,27 @@ struct AddSourceView: View {
     /// Validates clipboard text before showing it: only a supported link goes into the box.
     private func handlePaste(_ pasted: String) {
         linkFocused = false
-        guard let found = MusicLink.firstValid(in: pasted) else {
+        if let found = MusicLink.firstValid(in: pasted) {
+            linkText = found.text
+            let alreadyAdded = sources.items.contains { $0.link?.serviceURI == found.link.serviceURI && $0.link?.service == found.link.service }
+            linkFailed = false
+            linkMessage = alreadyAdded
+                ? "That \(found.link.summary) is already in your Sources."
+                : "Ready to add: \(found.link.summary). Tap Add."
+        } else if let hint = MusicLink.youTubeHint(for: pasted) {
             linkFailed = true
-            linkMessage = MusicLink.youTubeHint(for: pasted)
-                ?? "The clipboard doesn't contain a Spotify or Apple Music playlist, album or song link."
-            return
+            linkMessage = hint
+        } else if let found = StreamLink.firstValid(in: pasted) {
+            linkText = found.text
+            let alreadyAdded = sources.items.contains { $0.stream?.url == found.link.url }
+            linkFailed = false
+            linkMessage = alreadyAdded
+                ? "That radio link is already in your Sources."
+                : "Ready to add: radio link from \(found.link.hostName). Tap Add."
+        } else {
+            linkFailed = true
+            linkMessage = "The clipboard doesn't contain a music service link or a radio stream link."
         }
-        linkText = found.text
-        let alreadyAdded = sources.items.contains { $0.link?.serviceURI == found.link.serviceURI && $0.link?.service == found.link.service }
-        linkFailed = false
-        linkMessage = alreadyAdded
-            ? "That \(found.link.summary) is already in your Sources."
-            : "Ready to add: \(found.link.summary). Tap Add."
     }
 
     private func addLink() {
@@ -197,7 +263,7 @@ struct AddSourceView: View {
         } else {
             linkFailed = true
             linkMessage = MusicLink.youTubeHint(for: text)
-                ?? "That isn't a Spotify or Apple Music playlist, album or song link."
+                ?? "That isn't a music service link or a radio stream link. See Example Links for what works."
         }
     }
 
@@ -212,4 +278,52 @@ struct AddSourceView: View {
             errorText = error.localizedDescription
         }
     }
+}
+
+/// One row in Add Source ▸ Example Links.
+private struct ExampleLink: Identifiable {
+    let service: String
+    let display: String
+    let fillText: String?      // a real link to try, or nil for a format-only example
+    let systemImage: String
+    var note: String? = nil
+    var id: String { service + display }
+
+    static let all: [ExampleLink] = [
+        ExampleLink(service: "Spotify playlist",
+                    display: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+                    fillText: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+                    systemImage: "music.note.list",
+                    note: "Today's Top Hits"),
+        ExampleLink(service: "Apple Music",
+                    display: "https://music.apple.com/us/playlist/name/pl.…",
+                    fillText: nil,
+                    systemImage: "music.note.list",
+                    note: "Playlists, albums and songs"),
+        ExampleLink(service: "TIDAL",
+                    display: "https://tidal.com/browse/playlist/…",
+                    fillText: nil,
+                    systemImage: "music.note.list",
+                    note: "Playlists, albums and tracks"),
+        ExampleLink(service: "Deezer",
+                    display: "https://www.deezer.com/us/playlist/…",
+                    fillText: nil,
+                    systemImage: "music.note.list",
+                    note: "Use the full deezer.com link, not a short link"),
+        ExampleLink(service: "Internet radio stream",
+                    display: "https://ice1.somafm.com/groovesalad-128-mp3",
+                    fillText: "https://ice1.somafm.com/groovesalad-128-mp3",
+                    systemImage: "antenna.radiowaves.left.and.right",
+                    note: "SomaFM Groove Salad, no account needed"),
+        ExampleLink(service: "Station playlist file",
+                    display: "https://somafm.com/groovesalad.pls",
+                    fillText: "https://somafm.com/groovesalad.pls",
+                    systemImage: "antenna.radiowaves.left.and.right",
+                    note: ".pls and .m3u files work too"),
+        ExampleLink(service: "Audio file",
+                    display: "https://example.com/podcast/episode.mp3",
+                    fillText: nil,
+                    systemImage: "waveform",
+                    note: "Direct .mp3, .aac or .m4a links, such as podcast episodes"),
+    ]
 }

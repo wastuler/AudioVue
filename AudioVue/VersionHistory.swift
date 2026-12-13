@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.56", notes: "Add Source now takes TIDAL and Deezer links and internet radio or audio links (no account needed), and shows example links you can tap to try."),
         .init(version: "1.0.55", notes: "Fixed: the last album art no longer lingers on the Now Playing card after a room is stopped."),
         .init(version: "1.0.54", notes: "When a room is stopped, the Now Playing card shows \"Nothing Playing\" instead of the last song."),
         .init(version: "1.0.53", notes: "A \"None\" tile in Sources stops the room, including the TV, and shows as selected while the room is stopped."),

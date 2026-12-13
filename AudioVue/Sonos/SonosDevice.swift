@@ -239,6 +239,41 @@ struct SonosDevice {
         if replaceQueue { try await playQueue(coordinatorID: coordinatorID, shuffle: shuffle) }
     }
 
+    /// Plays an internet radio stream or audio file directly (no account, no queue).
+    /// Tries the link as is first, then Sonos's "mp3radio" form, which some streams need.
+    func playStream(_ stream: StreamLink, title: String) async throws {
+        var link = stream
+        if link.isPlaylistFile, link.playURL == nil { link = await StreamLink.resolve(link).link }
+        let url = link.streamURL
+        let didl = """
+        <DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" \
+        xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" \
+        xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" \
+        xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/">\
+        <item id="R:0/0/0" parentID="R:0/0" restricted="true">\
+        <dc:title>\(XML.escape(title))</dc:title>\
+        <upnp:class>object.item.audioItem.audioBroadcast</upnp:class>\
+        <desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">SA_RINCON65031_</desc>\
+        </item></DIDL-Lite>
+        """
+        var candidates = [url]
+        if let schemeEnd = url.range(of: "://") {
+            candidates.append("x-rincon-mp3radio://" + url[schemeEnd.upperBound...])
+        }
+        var lastError: Error?
+        for uri in candidates {
+            do {
+                try await soap.call(.avTransport, "SetAVTransportURI",
+                                    ["InstanceID": "0", "CurrentURI": uri, "CurrentURIMetaData": didl])
+                try await play()
+                return
+            } catch {
+                lastError = error
+            }
+        }
+        throw SonosError.message("Sonos couldn't play that link. Check that it's a direct audio stream. (\(lastError?.localizedDescription ?? "unknown error"))")
+    }
+
     /// Plays a Sonos Favorite. Playlists/albums go through the queue; stations and
     /// streams (Pandora, radio, Apple Music stations…) play directly.
     func playFavorite(_ favorite: SonosFavorite, coordinatorID: String, replaceQueue: Bool, shuffle: Bool = false) async throws {
