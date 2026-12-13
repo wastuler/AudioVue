@@ -9,8 +9,9 @@ import StoreKit
 /// Pro:   every room and grouping, unlimited source tiles, internet radio / audio, TIDAL and
 ///        Deezer links, unlimited volume presets, and iCloud sync.
 ///
-/// Anything a person already set up before Pro existed (extra tiles, presets, sync) keeps
-/// working; Pro only gates adding *new* Pro things.
+/// Source tiles beyond the free one stay on screen but are grayed out and locked (see
+/// `unlockedSourceIDs(in:)`). Presets and sync a person already set up keep working; Pro
+/// only gates adding *new* ones.
 ///
 /// App Store Connect: create a Non-Consumable in-app purchase with the product ID below.
 /// For testing in Xcode without App Store Connect, choose Product ▸ Scheme ▸ Edit Scheme ▸
@@ -52,6 +53,42 @@ final class ProStore {
         if isPro { return true }
         guard let freeRoomID, currentIDs.contains(freeRoomID) else { return true }
         return freeRoomID == id
+    }
+
+    // MARK: Free source tile
+
+    private let freeSourceKey = "pro.freeSourceID"
+
+    /// The source tile a free user picked to keep playable. Nil means "the first one that's
+    /// allowed in Free". Changed from a locked tile's menu.
+    private(set) var freeSourceID: String? = UserDefaults.standard.string(forKey: "pro.freeSourceID")
+
+    /// Tiles that need Pro whatever the tile count: internet radio / audio links and
+    /// TIDAL or Deezer links.
+    static func requiresPro(_ source: SavedSource) -> Bool {
+        if source.stream != nil { return true }
+        if let service = source.link?.service, service == .tidal || service == .deezer { return true }
+        return false
+    }
+
+    /// Which source tiles can be played. With Pro, all of them. Without it, up to
+    /// `freeTileLimit` tiles that aren't Pro-only: the chosen free tile first, then the
+    /// rest in grid order. TV and None are never counted or locked.
+    func unlockedSourceIDs(in items: [SavedSource]) -> Set<String> {
+        if isPro { return Set(items.map(\.id)) }
+        let eligible = items.filter { !Self.requiresPro($0) }
+        var ordered = eligible
+        if let freeSourceID, let chosen = eligible.firstIndex(where: { $0.id == freeSourceID }) {
+            ordered.insert(ordered.remove(at: chosen), at: 0)
+        }
+        return Set(ordered.prefix(Self.freeTileLimit).map(\.id))
+    }
+
+    /// Makes this the free tile, locking the one that was free before.
+    func useAsFreeSource(_ source: SavedSource) {
+        guard !isPro, !Self.requiresPro(source) else { return }
+        freeSourceID = source.id
+        UserDefaults.standard.set(source.id, forKey: freeSourceKey)
     }
 
     /// Makes this the free room (called when a free user opens a room it may open).

@@ -3,20 +3,26 @@ import SwiftUI
 /// "Sources" grid on the room screen: TV input tile(s) for soundbars, saved music
 /// tiles (Spotify, Apple Music, Sonos Favorites such as Pandora stations) and an Add
 /// tile. Tapping a tile switches the room to that source.
+///
+/// Without Pro, only the free tile plays; the other music tiles are grayed out with a
+/// lock and open the upgrade sheet. TV and None are never locked.
 struct SourcesView: View {
     @Environment(SonosSystem.self) private var system
     @Environment(SavedSources.self) private var sources
+    @Environment(ProStore.self) private var pro
     let player: GroupPlayer
 
     /// ID of the tile currently being switched to (a speaker ID for TV, a source ID otherwise).
     @State private var loadingID: String?
     @State private var tvNote: String?
     @State private var showingAddSource = false
+    @State private var proPrompt: ProPrompt?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
         let tvSpeakers = system.homeTheaterSpeakers(in: player.group)
+        let unlocked = pro.unlockedSourceIDs(in: sources.items)
 
         VStack(alignment: .leading, spacing: 12) {
             Text("Sources").font(.headline)
@@ -28,7 +34,7 @@ struct SourcesView: View {
                     tvTile(for: speaker, showName: tvSpeakers.count > 1)
                 }
                 ForEach(sources.items) { source in
-                    sourceTile(for: source)
+                    sourceTile(for: source, isLocked: !unlocked.contains(source.id))
                 }
                 addTile
             }
@@ -42,6 +48,9 @@ struct SourcesView: View {
         .sheet(isPresented: $showingAddSource) {
             AddSourceView(host: player.group.coordinator.host)
                 .environment(sources)
+        }
+        .sheet(item: $proPrompt) { prompt in
+            ProPaywallView(reason: prompt.reason)
         }
     }
 
@@ -101,16 +110,21 @@ struct SourcesView: View {
 
     // MARK: Music tile
 
-    private func sourceTile(for source: SavedSource) -> some View {
+    private func sourceTile(for source: SavedSource, isLocked: Bool) -> some View {
         let isActive = player.isPlaying(source)
         return Button {
-            Task { await play(source, replaceQueue: true) }
+            if isLocked {
+                proPrompt = ProPrompt(reason: lockReason(for: source))
+            } else {
+                Task { await play(source, replaceQueue: true) }
+            }
         } label: {
             SourceTile(
                 title: source.displayTitle,
                 subtitle: isActive ? (player.state.isPlaying ? "Playing" : "Paused") : source.serviceLabel,
                 isActive: isActive,
-                isLoading: loadingID == source.id
+                isLoading: loadingID == source.id,
+                isLocked: isLocked
             ) {
                 AsyncImage(url: source.artworkURL) { phase in
                     if let image = phase.image {
@@ -129,27 +143,64 @@ struct SourcesView: View {
         .buttonStyle(.plain)
         .disabled(loadingID != nil)
         .contextMenu {
-            Button { Task { await play(source, replaceQueue: true) } } label: {
-                Label("Play Now", systemImage: "play.fill")
-            }
-            if source.canQueue {
-                Button { Task { await play(source, replaceQueue: true, shuffle: true) } } label: {
-                    Label("Shuffle Play", systemImage: "shuffle")
-                }
-                Button { Task { await play(source, replaceQueue: false) } } label: {
-                    Label("Add to Queue", systemImage: "text.badge.plus")
-                }
-            }
-            if let link = source.link, let url = link.webURL {
-                Link(destination: url) {
-                    Label("Open in \(link.service.displayName)", systemImage: "arrow.up.right.square")
-                }
+            if isLocked {
+                lockedMenu(for: source)
+            } else {
+                playMenu(for: source)
             }
             Button(role: .destructive) { sources.remove(source) } label: {
                 Label("Remove Tile", systemImage: "trash")
             }
         }
-        .accessibilityLabel(isActive ? "\(source.displayTitle), currently playing" : "Play \(source.displayTitle), \(source.serviceLabel)")
+        .accessibilityLabel(isLocked
+            ? "\(source.displayTitle), \(source.serviceLabel), locked. Requires AudioVue Pro"
+            : isActive ? "\(source.displayTitle), currently playing" : "Play \(source.displayTitle), \(source.serviceLabel)")
+    }
+
+    /// Long-press menu for a tile that plays.
+    @ViewBuilder
+    private func playMenu(for source: SavedSource) -> some View {
+        Button { Task { await play(source, replaceQueue: true) } } label: {
+            Label("Play Now", systemImage: "play.fill")
+        }
+        if source.canQueue {
+            Button { Task { await play(source, replaceQueue: true, shuffle: true) } } label: {
+                Label("Shuffle Play", systemImage: "shuffle")
+            }
+            Button { Task { await play(source, replaceQueue: false) } } label: {
+                Label("Add to Queue", systemImage: "text.badge.plus")
+            }
+        }
+        if let link = source.link, let url = link.webURL {
+            Link(destination: url) {
+                Label("Open in \(link.service.displayName)", systemImage: "arrow.up.right.square")
+            }
+        }
+    }
+
+    /// Long-press menu for a locked tile: make it the free tile (when Free allows that
+    /// kind of tile) or unlock Pro.
+    @ViewBuilder
+    private func lockedMenu(for source: SavedSource) -> some View {
+        if !ProStore.requiresPro(source) {
+            Button { pro.useAsFreeSource(source) } label: {
+                Label("Make This My Free Tile", systemImage: "lock.open")
+            }
+        }
+        Button { proPrompt = ProPrompt(reason: lockReason(for: source)) } label: {
+            Label("Unlock AudioVue Pro", systemImage: "star.circle")
+        }
+    }
+
+    /// What the upgrade sheet says when a locked tile is tapped.
+    private func lockReason(for source: SavedSource) -> String {
+        if source.stream != nil {
+            return "Internet radio and audio links are part of AudioVue Pro."
+        }
+        if let service = source.link?.service, service == .tidal || service == .deezer {
+            return "\(service.displayName) links are part of AudioVue Pro."
+        }
+        return "Free includes the TV tile and \(ProStore.freeTileLimit) source tile. Unlock Pro to play all your tiles, or press and hold this tile to make it your free one."
     }
 
     // MARK: Add tile
@@ -218,6 +269,8 @@ private struct SourceTile<Artwork: View>: View {
     let subtitle: String
     let isActive: Bool
     let isLoading: Bool
+    /// Grayed out with a lock: needs Pro (see `ProStore.unlockedSourceIDs`).
+    var isLocked = false
     @ViewBuilder let artwork: () -> Artwork
 
     var body: some View {
@@ -230,6 +283,17 @@ private struct SourceTile<Artwork: View>: View {
                 .overlay {
                     artwork()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .grayscale(isLocked ? 1 : 0)
+                        .opacity(isLocked ? 0.4 : 1)
+                }
+                .overlay {
+                    if isLocked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(Color.black.opacity(0.55)))
+                    }
                 }
                 .overlay {
                     if isLoading {
@@ -258,11 +322,18 @@ private struct SourceTile<Artwork: View>: View {
             Text(title)
                 .font(.footnote.weight(.medium))
                 .lineLimit(1)
-                .foregroundStyle(.primary)
-            Text(subtitle)
-                .font(.caption2)
-                .lineLimit(1)
-                .foregroundStyle(isActive ? Color.green : Color.secondary)
+                .foregroundStyle(isLocked ? Color.secondary : Color.primary)
+            if isLocked {
+                Label("Pro", systemImage: "lock.fill")
+                    .font(.caption2)
+                    .lineLimit(1)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(subtitle)
+                    .font(.caption2)
+                    .lineLimit(1)
+                    .foregroundStyle(isActive ? Color.green : Color.secondary)
+            }
         }
     }
 }

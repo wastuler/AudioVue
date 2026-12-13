@@ -69,7 +69,7 @@ struct ProPaywallView: View {
                             .buttonBorderShape(.capsule)
                             .disabled(pro.isPurchasing)
 
-                            Text("One-time purchase. No subscription. Everything you've already set up keeps working.")
+                            Text("One-time purchase. No subscription. Every tile you've added unlocks right away.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
