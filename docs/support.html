@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AudioVue Support</title>
+<meta name="claude:search" content="Support and FAQ page for AudioVue, an iPhone remote for Sonos speakers. Visitors read answers about getting started, adding music sources and links, Sonos Favorites, playback and privacy, and find how to get help. Clean help-center layout with a drawn phone screen and expandable questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d12);--ink:light-dark(#0b0b10,#eef0f5);--mute:light-dark(#555a66,#a3a9b7);--blue:light-dark(#0a66ff,#4c8dff);--band:light-dark(#0a66ff,#123a8a);--soft:light-dark(#eef4ff,#121a2b);--line:light-dark(#dde3ee,#232b3b);--card:light-dark(#ffffff,#141925)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;line-height:1.08;margin:0}
+a{color:var(--blue)}html{scroll-padding-top:72px;scroll-behavior:smooth}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-top:56px;padding-bottom:56px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero p{font-size:18px;max-width:34em;color:#e3ecff;margin:16px 0 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:20px;color:#fff}
+.dot{width:34px;height:34px;border-radius:9px;background:#fff;display:grid;place-items:center}
+.dot svg{width:20px;height:20px}
+.phone{justify-self:center;width:min(300px,100%);background:#f3f5f9;border-radius:36px;padding:14px;border:8px solid #0b0b10;color:#0b0b10}
+.phone .bar{font:600 13px Inter;display:flex;justify-content:space-between;padding:2px 8px 10px}
+.np{background:#fff;border-radius:16px;padding:12px;display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center}
+.art{width:52px;height:52px;border-radius:9px;background:linear-gradient(135deg,#ff6b4a,#ffb347)}
+.np b{font-size:13px;display:block}.np span{font-size:11px;color:#6b7080}
+.ctl{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:6px 6px 0;color:#0a66ff}
+.ctl i{font-style:normal;font-size:15px}.ctl .pl{width:38px;height:38px;border-radius:50%;background:#0a66ff;color:#fff;display:grid;place-items:center}
+.src{background:#fff;border-radius:16px;padding:12px;margin-top:10px}
+.src b{font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.tiles div{aspect-ratio:1;border-radius:8px;font-size:9px;display:flex;align-items:flex-end;padding:5px;color:#fff;font-weight:600}
+.t1{background:#e6e8ee;color:#6b7080!important;outline:2px solid #34c759}.t2{background:#d9d6ff;color:#4b3fd6!important}.t3{background:#1db954}.t4{background:#fa2d48}.t5{background:#0a66ff}.t6{background:#ff8a00}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.phone{width:min(270px,100%)}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="brand"><span class="dot"><svg viewBox="0 0 24 24" fill="#0a66ff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>AudioVue</div>
+      <h1>How can we help?</h1>
+      <p>AudioVue is a simple remote for the Sonos speakers in your home. Find answers about adding music, Sonos Favorites, playback and privacy below.</p>
+    </div>
+    <div class="phone" role="img" aria-label="AudioVue room screen with a Now Playing card and source tiles">
+      <div class="bar"><span>Living Room</span><span>&#9432;</span></div>
+      <div class="np"><div class="art"></div><div><b>Weekend Chill</b><span>Spotify playlist</span></div>
+        <div class="ctl"><i>&#8644;</i><i>&#9198;</i><span class="pl">&#9654;</span><i>&#9197;</i><i>&#8635;</i></div></div>
+      <div class="src"><b>Sources</b>
+        <div class="tiles"><div class="t1">None</div><div class="t2">TV</div><div class="t3">Top Hits</div><div class="t4">Jazz</div><div class="t5">Radio</div><div class="t6">Pandora</div></div></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.jump{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+.jump .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:12px;padding-bottom:12px}
+.jump a{flex:none;text-decoration:none;font-size:14px;font-weight:500;padding:8px 14px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.jump a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:900px){.jump{position:static}}
+</style>
+<nav class="jump" aria-label="Help topics"><div class="wrap"><a href="#getting-started">Getting Started</a><a href="#sources">Sources</a><a href="#sonos-favorites">Sonos Favorites</a><a href="#playing-music">Playing Music</a><a href="#sync-and-privacy">Sync and Privacy</a><a href="#contact">Contact</a></div></nav>
+
+<style>
+main .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-top:32px;padding-bottom:24px}
+section h2{font-size:28px;margin:28px 0 12px}
+details{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 10px}
+summary{cursor:pointer;list-style:none;padding:16px 48px 16px 18px;font-weight:600;position:relative;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:18px;top:12px;font-size:22px;color:var(--blue);font-weight:400}
+details[open] summary::after{content:"\2212"}
+summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:14px}
+details p,details ul{margin:0;padding:0 18px 14px;color:var(--mute);max-width:70ch}
+details ul{padding-left:38px}
+details strong{color:var(--ink);font-weight:600}
+</style>
+<main><div class="wrap">
+<section id="getting-started"><h2>Getting Started</h2><details><summary>What do I need to use AudioVue?</summary><p>Sonos speakers set up in the Sonos app, and your iPhone on the <strong>same Wi‑Fi network</strong> as the speakers. AudioVue finds them automatically. No Sonos account or sign-in is needed.</p></details><details><summary>Why does AudioVue ask for Local Network access?</summary><p>That's how it finds and talks to your speakers on your Wi‑Fi. If you tapped Don't Allow, turn it on in <strong>Settings ▸ Privacy &amp; Security ▸ Local Network ▸ AudioVue</strong>.</p></details><details><summary>No rooms show up. What can I try?</summary><p>Check that your iPhone is on the same Wi‑Fi as your speakers (not cellular or a guest network) and that Local Network access is on. Pull down to refresh. If your router separates devices, tap <strong>+</strong> on the home screen and add a speaker by its IP address (you can find it in the Sonos app's system settings, or your router's device list).</p></details></section>
+<section id="sources"><h2>Sources</h2><details><summary>What is a source?</summary><p>A tile on a room's screen that starts something playing: the <strong>TV</strong>, a playlist, album or song, a radio station, or <strong>None</strong> to stop the room. Tap <strong>Add Source</strong> to add more.</p></details><details><summary>Which links can I paste?</summary><ul><li><strong>Spotify</strong> playlists, albums and songs</li><li><strong>Apple Music</strong> playlists, albums and songs</li><li><strong>TIDAL</strong> and <strong>Deezer</strong> playlists, albums and tracks</li><li><strong>Internet radio</strong> stream links (for example …/stream.mp3), .pls and .m3u station files, and direct audio files such as podcast episodes</li></ul><p>Add Source ▸ Example Links shows what each kind looks like. Tap a real example to try it.</p></details><details><summary>How do I copy a link from Spotify or Apple Music?</summary><p>In the Spotify, Apple Music, TIDAL or Deezer app, open the playlist, album or song, tap <strong>Share ▸ Copy Link</strong>. Then in AudioVue tap <strong>Add Source ▸ Paste ▸ Add</strong>.</p></details><details><summary>Do I have to sign in to Spotify or Apple Music in AudioVue?</summary><p>No. The music service just needs to be added in the <strong>Sonos app</strong> (Settings ▸ Services &amp; Voice). AudioVue asks your speakers to play the link, and they use the account you linked in the Sonos app.</p></details><details><summary>Why do radio links need no account?</summary><p>A radio stream link points straight at the audio, so your speakers can play it directly. If a station has a "Listen" page, look for a link ending in .mp3, .aac, .pls or .m3u.</p></details><details><summary>Why won&#x27;t a YouTube link work?</summary><p>Sonos can't play YouTube videos, and YouTube Music has no link that Sonos accepts. For YouTube Music, add the playlist to <strong>Sonos Favorites</strong> in the Sonos app, then add it in AudioVue from the Sonos Favorites list.</p></details><details><summary>Which services only work through Sonos Favorites?</summary><p>Amazon Music, Pandora, YouTube Music, SoundCloud, Qobuz, and most others. Save the station, playlist or album as a Sonos Favorite in the Sonos app, then add it in AudioVue.</p></details><details><summary>How do I remove or shuffle a tile?</summary><p>Press and hold a tile. You'll see <strong>Play Now</strong>, <strong>Shuffle Play</strong>, <strong>Add to Queue</strong> (playlists and albums), <strong>Open in</strong> the service, and <strong>Remove Tile</strong>.</p></details><details><summary>What does the green check on a tile mean?</summary><p>That's what the room is playing now. Radio stations and Sonos Favorite stations light up even if you started them in the Sonos app. Playlists and albums light up when AudioVue started them and the room is still playing them.</p></details><details><summary>What does the None tile do?</summary><p>It stops the room, including the TV, just like Stop All Rooms but for one room. It shows the green check while the room is stopped.</p></details></section>
+<section id="sonos-favorites"><h2>Sonos Favorites</h2><details><summary>What are Sonos Favorites?</summary><p>A list you build in the <strong>Sonos app</strong> by tapping ••• ▸ <strong>Add to Sonos Favorites</strong> on a station, playlist or album. It's stored on your Sonos speakers, so every Sonos app in your home sees the same list.</p></details><details><summary>Do Sonos Favorites have a web link I can share?</summary><p>No. Each favorite is a Sonos-only address (like x-sonosapi-radio:… for a Pandora station) plus a note saying which of your linked accounts to use. It can't be opened in a browser or shared, and it only plays on your own Sonos system.</p></details><details><summary>How does AudioVue use them?</summary><p>Add Source reads your Sonos Favorites straight from your speakers. Tap one to make it a tile. When you tap the tile, AudioVue hands the favorite back to the speaker, which plays it with your linked account.</p></details><details><summary>Why is my Sonos Favorites list empty?</summary><p>You haven't added any in the Sonos app yet. Open a station, playlist or album there, tap ••• ▸ <strong>Add to Sonos Favorites</strong>, then reopen Add Source in AudioVue (or tap the reload button).</p></details><details><summary>A favorite tile stopped working. Why?</summary><p>Usually the music service was signed out or removed in the Sonos app. Add it back under Settings ▸ Services &amp; Voice. Deleting a favorite in the Sonos app doesn't remove its AudioVue tile, and the tile keeps working while the account stays linked.</p></details><details><summary>Can a friend use my Sonos Favorites?</summary><p>No. Favorites belong to your home's Sonos system. Someone else using AudioVue sees their own favorites.</p></details></section>
+<section id="playing-music"><h2>Playing Music</h2><details><summary>Why can&#x27;t I shuffle or repeat a radio station?</summary><p>Shuffle and Repeat work on playlists and albums (the room's queue). Radio, stations and the TV play live, so Sonos doesn't allow it.</p></details><details><summary>Why can&#x27;t I pause the TV?</summary><p>Sonos plays the TV's sound live and doesn't allow pausing it. Pause on the TV, or tap <strong>None</strong> to stop the soundbar.</p></details><details><summary>Stop All Rooms stopped the TV, but it came back.</summary><p>If <strong>TV Autoplay</strong> is on in the Sonos app, the soundbar switches back to TV automatically the next time the TV sends audio. That's a Sonos setting, not AudioVue.</p></details><details><summary>What are volume presets?</summary><p>The buttons under a room's volume slider. Tap one to jump to that level, tap <strong>Save</strong> to store the current level, and press and hold a preset to change or delete it. <strong>Mute</strong> mutes the whole room.</p></details><details><summary>How do I group rooms?</summary><p>Open a room and tap the stack button at the top right, then choose which rooms play together.</p></details><details><summary>Where do I find a speaker&#x27;s model or serial number?</summary><p>Open a room and tap <strong>ⓘ</strong>. You'll see each speaker's model, serial number, software version, IP and MAC address, with a Copy button. The home screen also lists model and serial under each room.</p></details></section>
+<section id="sync-and-privacy"><h2>Sync and Privacy</h2><details><summary>Do my tiles sync to my other devices?</summary><p>Yes, through iCloud when <strong>About ▸ Sync Sources with iCloud</strong> is on and you're signed in to iCloud. Your tiles also come back after reinstalling.</p></details><details><summary>Does AudioVue collect any data?</summary><p>No. AudioVue talks only to your Sonos speakers on your Wi‑Fi, plus public lookups for album art and titles. It has no accounts, ads or tracking. See <strong>About ▸ Privacy Statement</strong> for details.</p></details></section>
+</div></main>
+
+<style>
+.contact{background:var(--soft)}
+.contact .wrap{padding-top:40px;padding-bottom:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.contact h2{font-size:28px;margin-bottom:10px}
+.contact p{margin:0 0 8px;color:var(--mute)}
+.contact strong{color:var(--ink)}
+footer .wrap{padding-top:24px;padding-bottom:32px;font-size:13px;color:var(--mute)}
+</style>
+<section class="contact" id="contact"><div class="wrap">
+  <div>
+    <h2>Still need help?</h2>
+    <p>Tell us which iPhone and iOS version you use, which Sonos speakers you have, and what happened.</p>
+    <p><strong>Support email:</strong> <span id="email">to be added</span></p>
+  </div>
+  <div>
+    <h2>Privacy</h2>
+    <p>AudioVue collects no personal data. It talks only to your Sonos speakers on your Wi&#8209;Fi, plus public lookups for album art and titles. No accounts, ads or tracking.</p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <p>&copy; 2026 Renewed Joy Studios. AudioVue for iPhone.</p>
+  <p>Sonos is a trademark of Sonos, Inc. AudioVue is an independent app and is not affiliated with or endorsed by Sonos, Spotify, Apple, TIDAL or Deezer.</p>
+</div></footer>
+</body>
+</html>
