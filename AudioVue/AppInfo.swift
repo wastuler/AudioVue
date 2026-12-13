@@ -4,7 +4,7 @@ import Foundation
 /// Leave a value empty ("") to hide that row.
 enum AppInfo {
     static let developerName = "Renewed Joy Creative Inc."
-    static let websiteURL = ""          // e.g. "https://yourname.dev"
+    static let websiteURL = "https://joyrenewed.com"
     static let supportEmail = ""        // e.g. "you@example.com"
     static let copyrightYear = "2026"
 

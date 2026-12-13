@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.70", notes: "About now links to the developer's website, joyrenewed.com."),
         .init(version: "1.0.69", notes: "The developer is now shown as Renewed Joy Creative Inc. on the About and Privacy screens."),
         .init(version: "1.0.68", notes: "Help & FAQ lists Era 100 (including as surrounds) as tested."),
         .init(version: "1.0.67", notes: "Help & FAQ has a new \"What Works with AudioVue\" section: Sonos only, with the supported Sonos speakers listed."),
