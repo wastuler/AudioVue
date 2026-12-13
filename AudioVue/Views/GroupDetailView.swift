@@ -269,11 +269,11 @@ struct NowPlayingView: View {
         }
     }
 
-    /// Volume slider with its name and − / + buttons above it (exact one-step changes; hold to
+    /// Volume slider with its name and a Stepper above it (exact one-step changes; hold to
     /// keep stepping), the current level riding directly above the slider's knob, and 0 and 100
     /// at the slider's ends:
     ///
-    ///     Volume                    (−) (+)
+    ///     Volume                   [ − | + ]
     ///                  37
     ///     🔈  0 ━━━━━━━●──────────── 100
     private func volumeControl<Leading: View>(title: String, value: Double, muted: Bool,
@@ -286,12 +286,14 @@ struct NowPlayingView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Spacer()
-                stepButton("minus", label: "Volume down", disabled: level <= 0) {
-                    set(Double(max(0, level - 1)))
+                // Apple's standard − | + control: one step per tap, speeds up while held.
+                Stepper(value: Binding(get: { level }, set: { set(Double($0)) }), in: 0...100) {
+                    Text(title)
                 }
-                stepButton("plus", label: "Volume up", disabled: level >= 100) {
-                    set(Double(min(100, level + 1)))
-                }
+                .labelsHidden()
+                .fixedSize()
+                .accessibilityLabel("\(title) step")
+                .accessibilityValue(muted ? "Muted, \(level) percent" : "\(level) percent")
             }
             HStack(spacing: 8) {
                 leading()
@@ -323,21 +325,6 @@ struct NowPlayingView: View {
             }
             .padding(.top, 22)   // room for the level above the knob
         }
-    }
-
-    /// Round − / + button for one-step volume changes. Holding it repeats.
-    private func stepButton(_ systemImage: String, label: String, disabled: Bool,
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.subheadline.weight(.bold))
-                .frame(width: 34, height: 34)
-                .background(Color.accentColor.opacity(0.12), in: Circle())
-        }
-        .buttonStyle(.borderless)
-        .buttonRepeatBehavior(.enabled)
-        .disabled(disabled)
-        .accessibilityLabel(label)
     }
 
     private func muteButton(for speaker: Speaker) -> some View {
