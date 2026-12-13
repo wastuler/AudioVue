@@ -25,6 +25,7 @@ struct ContentView: View {
                     roomList
                 }
             }
+            .background { LogoWatermark() }
             .navigationTitle("AudioVue")
             .navigationDestination(for: String.self) { coordinatorID in
                 GroupDetailView(coordinatorID: coordinatorID)
@@ -137,6 +138,11 @@ struct ContentView: View {
     }
 
     private var roomList: some View {
+        roomListContent
+            .scrollContentBackground(.hidden)   // let the faint logo show through
+    }
+
+    private var roomListContent: some View {
         List {
           Section {
            ForEach(system.groups) { group in
@@ -315,5 +321,22 @@ struct GroupRow: View {
         case .stopped, .unknown:
             return "Stopped"
         }
+    }
+}
+
+/// The AudioVue logo, very faint, centered behind the home screen.
+private struct LogoWatermark: View {
+    var body: some View {
+        ZStack {
+            Color(.systemGroupedBackground)
+            Image("AboutIcon")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 260, height: 260)
+                .clipShape(RoundedRectangle(cornerRadius: 58, style: .continuous))
+                .opacity(0.06)
+                .accessibilityHidden(true)
+        }
+        .ignoresSafeArea()
     }
 }
