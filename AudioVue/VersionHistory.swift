@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.67", notes: "Help & FAQ has a new \"What Works with AudioVue\" section: Sonos only, with the supported Sonos speakers listed."),
         .init(version: "1.0.66", notes: "Fixed: wide artwork (such as Apple Music playlists) no longer spills outside its tile, and Apple Music playlists show their square cover."),
         .init(version: "1.0.65", notes: "Artwork for every kind of source: TIDAL tiles get their cover from the TIDAL page, radio tiles get the station's logo from its website, and any tile missing art tries its public web page."),
         .init(version: "1.0.64", notes: "Apple Music playlist tiles now show the playlist's real name and cover art, read from its public Apple Music page."),

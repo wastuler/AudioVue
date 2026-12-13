@@ -76,6 +76,19 @@ struct HelpItem: Identifiable {
 
 extension HelpSection {
     static let all: [HelpSection] = [
+        HelpSection(title: "What Works with AudioVue", systemImage: "hifispeaker.2", items: [
+            HelpItem(question: "Is AudioVue only for Sonos?",
+                     answer: "Yes. AudioVue works only with **Sonos** speakers. It doesn't control Bose, JBL, Samsung, LG, Denon HEOS, Bluesound, Yamaha or other brands, and it isn't a Bluetooth or AirPlay player."),
+            HelpItem(question: "Which Sonos speakers are supported?",
+                     answer: "Any Sonos speaker connected to your Wi‑Fi should work. AudioVue has been tested on **Beam** and **Beam Ultra**; the others are expected to work the same way.\n\n• **Soundbars** (with the TV tile): Beam and Beam Ultra (tested), Arc, Arc Ultra, Ray, Playbar and Playbase\n• **Speakers:** Play, One, One SL, Era 100, Era 300, Five, Play:1, Play:3, Play:5, and IKEA Symfonisk\n• **Components:** Amp, Port, Connect, Connect:Amp, and Sub (as part of a soundbar's room)\n• **Portable:** Move, Move 2, Roam and Roam 2, while they're on Wi‑Fi"),
+            HelpItem(question: "Which Sonos products don't work?",
+                     answer: "**Sonos Ace** and **Ace Ultra** headphones, and portable speakers (Move, Roam) while they're in **Bluetooth mode**. AudioVue only reaches speakers over Wi‑Fi."),
+            HelpItem(question: "Does it work with older Sonos systems (S1)?",
+                     answer: "It should. Older models may not appear automatically. If one is missing, tap **+** on the home screen and add it by its IP address."),
+            HelpItem(question: "Is AudioVue made by Sonos?",
+                     answer: "No. AudioVue is an independent app and isn't affiliated with or endorsed by Sonos. It uses the local network controls built into Sonos speakers. These aren't an official public Sonos service, so a future Sonos update could change how some features work."),
+        ]),
+
         HelpSection(title: "Getting Started", systemImage: "play.circle", items: [
             HelpItem(question: "What do I need to use AudioVue?",
                      answer: "Sonos speakers set up in the Sonos app, and your iPhone on the **same Wi‑Fi network** as the speakers. AudioVue finds them automatically. No Sonos account or sign-in is needed."),
