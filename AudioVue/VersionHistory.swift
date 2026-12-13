@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.59", notes: "Help & FAQ explains how to delete a source tile."),
         .init(version: "1.0.58", notes: "Fixed: radio stream links that end in a format name (like …/groovesalad-128-mp3), including the SomaFM example, are now accepted."),
         .init(version: "1.0.57", notes: "New Help & FAQ page (About ▸ Help & FAQ, or ? on Add Source) explaining sources, links, Sonos Favorites, playback and privacy, with search."),
         .init(version: "1.0.56", notes: "Add Source now takes TIDAL and Deezer links and internet radio or audio links (no account needed), and shows example links you can tap to try."),
