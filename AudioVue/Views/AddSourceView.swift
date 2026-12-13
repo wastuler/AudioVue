@@ -174,7 +174,8 @@ struct AddSourceView: View {
         linkFocused = false
         guard let found = MusicLink.firstValid(in: pasted) else {
             linkFailed = true
-            linkMessage = "The clipboard doesn't contain a Spotify or Apple Music playlist, album or song link."
+            linkMessage = MusicLink.youTubeHint(for: pasted)
+                ?? "The clipboard doesn't contain a Spotify or Apple Music playlist, album or song link."
             return
         }
         linkText = found.text
@@ -195,7 +196,8 @@ struct AddSourceView: View {
             linkFocused = false
         } else {
             linkFailed = true
-            linkMessage = "That isn't a Spotify or Apple Music playlist, album or song link."
+            linkMessage = MusicLink.youTubeHint(for: text)
+                ?? "That isn't a Spotify or Apple Music playlist, album or song link."
         }
     }
 

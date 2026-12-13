@@ -137,6 +137,19 @@ struct MusicLink: Codable, Hashable {
 
     /// Finds the first supported link in arbitrary text (for example a share message that
     /// contains a link). Returns the link and the exact URL text that was matched.
+    /// A friendly explanation when the text is a YouTube or YouTube Music link,
+    /// which Sonos can't play from a link. Nil for anything else.
+    static func youTubeHint(for text: String) -> String? {
+        let lower = text.lowercased()
+        if lower.contains("music.youtube.com") {
+            return "YouTube Music links can't play on Sonos from a link. In the Sonos app, add the playlist or album to Sonos Favorites, then add it here from \"Your Sonos Favorites\"."
+        }
+        if lower.contains("youtube.com") || lower.contains("youtu.be") {
+            return "YouTube links can't play on Sonos. For music, use YouTube Music in the Sonos app and add it to Sonos Favorites, then add it here from \"Your Sonos Favorites\"."
+        }
+        return nil
+    }
+
     static func firstValid(in text: String) -> (link: MusicLink, text: String)? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count < 5_000 else { return nil }

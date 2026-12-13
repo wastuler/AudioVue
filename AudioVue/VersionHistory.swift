@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.51", notes: "Pasting a YouTube or YouTube Music link in Add Source now explains how to add it through Sonos Favorites instead."),
         .init(version: "1.0.50", notes: "The AudioVue icon now appears on the About screen, and saved sources sync through iCloud."),
         .init(version: "1.0.49", notes: "The playlist or station playing in a room is highlighted in Sources with a green check and \"Playing\", just like the TV tile."),
         .init(version: "1.0.48", notes: "New room layout: playback, shuffle, repeat and volume sit together on a Now Playing card, with your sources on their own card below. Added a Repeat button (off, all, one)."),
