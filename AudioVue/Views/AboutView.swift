@@ -15,6 +15,14 @@ struct AboutView: View {
             List {
                 header
 
+                Section {
+                    NavigationLink {
+                        HelpView()
+                    } label: {
+                        Label("Help & FAQ", systemImage: "questionmark.circle")
+                    }
+                }
+
                 Section("App") {
                     LabeledContent("Name", value: AppInfo.appName)
                     LabeledContent("Version", value: AppInfo.version)

@@ -64,6 +64,13 @@ struct AddSourceView: View {
                     Button("Done") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        HelpView()
+                    } label: {
+                        Label("Help", systemImage: "questionmark.circle")
+                    }
+                }
+                ToolbarItem(placement: .topBarLeading) {
                     Button { Task { await load() } } label: {
                         Label("Reload", systemImage: "arrow.clockwise")
                     }
