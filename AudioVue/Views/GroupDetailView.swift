@@ -71,7 +71,7 @@ struct NowPlayingView: View {
                 // Card 1: everything that controls what's playing.
                 VStack(spacing: 16) {
                     nowPlayingHeader
-                    if player.track.duration > 0 { progress }
+                    if showsTrack, player.track.duration > 0 { progress }
                     transportControls
                     Divider()
                     volumeSection
@@ -97,14 +97,18 @@ struct NowPlayingView: View {
 
     // MARK: Now playing
 
+    /// When the room is stopped (e.g. after choosing None), Sonos still reports the last
+    /// track in its queue. Show the card as empty instead of that leftover song.
+    private var showsTrack: Bool { player.state != .stopped }
+
     private var nowPlayingHeader: some View {
         HStack(spacing: 14) {
             artwork
             VStack(alignment: .leading, spacing: 3) {
-                Text(player.track.displayTitle)
+                Text(showsTrack ? player.track.displayTitle : "Nothing Playing")
                     .font(.headline)
                     .lineLimit(2)
-                Text(player.track.displaySubtitle)
+                Text(showsTrack ? player.track.displaySubtitle : "Choose a source below")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -114,13 +118,13 @@ struct NowPlayingView: View {
     }
 
     private var artwork: some View {
-        AsyncImage(url: player.track.artURL) { phase in
+        AsyncImage(url: showsTrack ? player.track.artURL : nil) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFill()
             } else {
                 ZStack {
                     Rectangle().fill(.quaternary)
-                    Image(systemName: player.track.isTV ? "tv" : "music.note")
+                    Image(systemName: !showsTrack ? "speaker.slash" : player.track.isTV ? "tv" : "music.note")
                         .font(.title)
                         .foregroundStyle(.secondary)
                 }
