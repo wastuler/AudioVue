@@ -2,7 +2,7 @@
 
 A SwiftUI iOS app for controlling Sonos speakers on your home network — rooms and groups, playback, volume presets, favorites and saved Spotify / Apple Music sources, TV input, and speaker info (model and serial numbers).
 
-By Renewed Joy Studios.
+By Renewed Joy Creative Inc.
 
 ## Build
 

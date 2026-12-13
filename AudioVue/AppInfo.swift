@@ -3,7 +3,7 @@ import Foundation
 /// Developer details shown on the About screen. Edit these to your own information.
 /// Leave a value empty ("") to hide that row.
 enum AppInfo {
-    static let developerName = "Wayne Stuler"
+    static let developerName = "Renewed Joy Creative Inc."
     static let websiteURL = ""          // e.g. "https://yourname.dev"
     static let supportEmail = ""        // e.g. "you@example.com"
     static let copyrightYear = "2026"
