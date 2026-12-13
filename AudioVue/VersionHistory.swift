@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.60", notes: "Clearer volume: the current level is shown large above the slider (or \"Muted\"), with 0 and 100 marked at the slider's ends."),
         .init(version: "1.0.59", notes: "Help & FAQ explains how to delete a source tile."),
         .init(version: "1.0.58", notes: "Fixed: radio stream links that end in a format name (like …/groovesalad-128-mp3), including the SomaFM example, are now accepted."),
         .init(version: "1.0.57", notes: "New Help & FAQ page (About ▸ Help & FAQ, or ? on Add Source) explaining sources, links, Sonos Favorites, playback and privacy, with search."),

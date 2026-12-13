@@ -240,19 +240,17 @@ struct NowPlayingView: View {
 
     private var volumeSection: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 12) {
+            volumeControl(title: player.group.members.count > 1 ? "Group Volume" : "Volume",
+                          value: player.groupVolume,
+                          muted: player.group.members.count == 1 ? (player.muted[player.group.coordinator.id] ?? false) : player.groupMuted,
+                          set: { player.setGroupVolume($0) }) {
                 if player.group.members.count == 1 {
                     muteButton(for: player.group.coordinator)
                 } else {
-                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                    Image(systemName: "speaker.fill")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 24)
                 }
-                Slider(value: Binding(get: { player.groupVolume },
-                                      set: { player.setGroupVolume($0) }),
-                       in: 0...100)
-                Text("\(Int(player.groupVolume))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, alignment: .trailing)
             }
 
             VolumePresetsRow(player: player)
@@ -260,20 +258,50 @@ struct NowPlayingView: View {
             if player.group.members.count > 1 {
                 Text("Rooms").font(.headline)
                 ForEach(player.group.members) { member in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(member.name).font(.subheadline)
-                        HStack(spacing: 12) {
-                            muteButton(for: member)
-                            Slider(value: Binding(get: { player.volumes[member.id] ?? 0 },
-                                                  set: { player.setVolume($0, for: member) }),
-                                   in: 0...100)
-                            Text("\(Int(player.volumes[member.id] ?? 0))")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                                .frame(width: 28, alignment: .trailing)
-                        }
+                    volumeControl(title: member.name,
+                                  value: player.volumes[member.id] ?? 0,
+                                  muted: player.muted[member.id] ?? false,
+                                  set: { player.setVolume($0, for: member) }) {
+                        muteButton(for: member)
                     }
                 }
+            }
+        }
+    }
+
+    /// Volume slider with its name and current level above it, and 0 and 100 at its ends:
+    ///
+    ///     Volume                    37
+    ///     🔈  0 ━━━━━━●───────── 100
+    private func volumeControl<Leading: View>(title: String, value: Double, muted: Bool,
+                                              set: @escaping (Double) -> Void,
+                                              @ViewBuilder leading: () -> Leading) -> some View {
+        let level = Int(value.rounded())
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(muted ? "Muted" : "\(level)")
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(muted ? Color.red : Color.primary)
+                    .contentTransition(.numericText(value: Double(level)))
+            }
+            HStack(spacing: 10) {
+                leading()
+                Slider(value: Binding(get: { value }, set: set), in: 0...100) {
+                    Text(title)
+                } minimumValueLabel: {
+                    Text("0")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                } maximumValueLabel: {
+                    Text("100")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityValue(muted ? "Muted, \(level) percent" : "\(level) percent")
             }
         }
     }
