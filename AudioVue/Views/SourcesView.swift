@@ -112,7 +112,7 @@ struct SourcesView: View {
                 isActive: isActive,
                 isLoading: loadingID == source.id
             ) {
-                AsyncImage(url: source.imageURL) { phase in
+                AsyncImage(url: source.artworkURL) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
                     } else {
@@ -222,28 +222,34 @@ private struct SourceTile<Artwork: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ZStack(alignment: .topTrailing) {
-                artwork()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-
-                if isLoading {
-                    ZStack {
-                        Rectangle().fill(Color.black.opacity(0.4))
-                        ProgressView().tint(.white)
+            // A fixed square that the artwork fills and is cropped to. (Sizing the square
+            // from the artwork itself let wide images, like Apple's 1200×630 previews,
+            // stretch the tile and spill over its neighbours.)
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    artwork()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .overlay {
+                    if isLoading {
+                        ZStack {
+                            Rectangle().fill(Color.black.opacity(0.4))
+                            ProgressView().tint(.white)
+                        }
                     }
                 }
-
-                if isActive {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.title3)
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .green)
-                        .padding(6)
+                .overlay(alignment: .topTrailing) {
+                    if isActive {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.title3)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, .green)
+                            .padding(6)
+                    }
                 }
-            }
-            .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .contentShape(RoundedRectangle(cornerRadius: 10))
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(isActive ? Color.green : Color.clear, lineWidth: 2.5)

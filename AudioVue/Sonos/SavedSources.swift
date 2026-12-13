@@ -399,6 +399,17 @@ struct SavedSource: Codable, Identifiable, Hashable {
         }
     }
 
+    /// The artwork to show on the tile. Apple's preview images (mzstatic.com) are wide
+    /// 1200×630 banners; asking Apple's image server for a 600×600 version returns the
+    /// plain square cover instead.
+    var artworkURL: URL? {
+        guard let url = imageURL, let host = url.host, host.contains("mzstatic.com") else { return imageURL }
+        let last = url.lastPathComponent
+        guard let regex = try? NSRegularExpression(pattern: #"^\d+x\d+[a-z]*\.(png|jpe?g|webp)$"#, options: [.caseInsensitive]),
+              regex.firstMatch(in: last, range: NSRange(last.startIndex..., in: last)) != nil else { return imageURL }
+        return url.deletingLastPathComponent().appendingPathComponent("600x600bb.jpg")
+    }
+
     var serviceLabel: String {
         if let link { return link.service.displayName }
         if stream != nil { return "Web radio" }
