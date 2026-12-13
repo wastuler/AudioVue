@@ -23,6 +23,7 @@ struct SourcesView: View {
                 .padding(.bottom, 2)
 
             LazyVGrid(columns: columns, spacing: 14) {
+                noneTile
                 ForEach(tvSpeakers) { speaker in
                     tvTile(for: speaker, showName: tvSpeakers.count > 1)
                 }
@@ -43,6 +44,34 @@ struct SourcesView: View {
                 .environment(sources)
         }
     }
+
+    // MARK: None tile (stop this room)
+
+    private var noneTile: some View {
+        let isActive = player.state == .stopped
+        return Button {
+            Task { await stopRoom() }
+        } label: {
+            SourceTile(
+                title: "None",
+                subtitle: isActive ? "Stopped" : "Stop playback",
+                isActive: isActive,
+                isLoading: loadingID == Self.noneID
+            ) {
+                ZStack {
+                    Rectangle().fill(Color.gray.opacity(0.18))
+                    Image(systemName: "stop.circle")
+                        .font(.system(size: 30))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(loadingID != nil || isActive)
+        .accessibilityLabel(isActive ? "None, this room is stopped" : "None: stop playback in this room")
+    }
+
+    private static let noneID = "none"
 
     // MARK: TV tile
 
@@ -157,6 +186,14 @@ struct SourcesView: View {
         tvNote = nil
         defer { loadingID = nil }
         await player.play(source, replaceQueue: replaceQueue, shuffle: shuffle)
+    }
+
+    @MainActor
+    private func stopRoom() async {
+        loadingID = Self.noneID
+        tvNote = nil
+        defer { loadingID = nil }
+        await player.stopRoom()
     }
 
     @MainActor

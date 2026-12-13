@@ -40,7 +40,7 @@ final class GroupPlayer {
     /// from the Sonos app. Playlists and albums play through the queue, so they light up
     /// when AudioVue started them and the room is still on its queue.
     func isPlaying(_ source: SavedSource) -> Bool {
-        guard !track.isTV, !mediaURI.isEmpty else { return false }
+        guard !track.isTV, !mediaURI.isEmpty, state != .stopped else { return false }
         if let favorite = source.favorite, !favorite.isQueueable {
             return Self.sameStream(favorite.uri, mediaURI)
         }
@@ -135,6 +135,15 @@ final class GroupPlayer {
 
         // Read the real state back from the speaker instead of guessing,
         // keeping any message from above (refresh() clears errors on success).
+        let message = errorMessage
+        await refresh()
+        if let message { errorMessage = message }
+    }
+
+    /// The "None" source: stops this room, including the TV input, like Stop All Rooms.
+    func stopRoom() async {
+        errorMessage = nil
+        await perform { try await coordinator.stopIncludingTV(coordinatorID: group.coordinator.id) }
         let message = errorMessage
         await refresh()
         if let message { errorMessage = message }
