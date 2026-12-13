@@ -7,6 +7,8 @@ struct ContentView: View {
     @State private var hostText = ""
     @Environment(SonosAccount.self) private var account
     @Environment(SavedSources.self) private var sources
+    @Environment(ProStore.self) private var pro
+    @State private var proPrompt: ProPrompt?
     @State private var showingAccount = false
     @State private var showingAbout = false
     @State private var listError: String?
@@ -27,6 +29,9 @@ struct ContentView: View {
             }
             .background { LogoWatermark() }
             .navigationTitle("AudioVue")
+            .sheet(item: $proPrompt) { prompt in
+                ProPaywallView(reason: prompt.reason)
+            }
             .navigationDestination(for: String.self) { coordinatorID in
                 GroupDetailView(coordinatorID: coordinatorID)
             }
@@ -147,14 +152,48 @@ struct ContentView: View {
           Section {
            ForEach(system.groups) { group in
             let tvSpeaker = system.homeTheaterSpeakers(in: group).first
-            NavigationLink(value: group.id) {
-                GroupRow(group: group, hasTV: tvSpeaker != nil,
-                         status: system.playbackStates[group.id],
-                         track: system.nowPlaying[group.id],
-                         details: system.speakerDetails)
+            let unlocked = pro.canOpenRoom(group.id, among: system.groups.map(\.id))
+            Group {
+                if unlocked {
+                    NavigationLink(value: group.id) {
+                        GroupRow(group: group, hasTV: tvSpeaker != nil,
+                                 status: system.playbackStates[group.id],
+                                 track: system.nowPlaying[group.id],
+                                 details: system.speakerDetails)
+                    }
+                } else {
+                    // Free includes one room; the others show a lock and open the upgrade sheet.
+                    Button {
+                        proPrompt = ProPrompt(reason: "Free includes 1 room. Unlock Pro to control every room, or long-press this room to make it your free room.")
+                    } label: {
+                        HStack {
+                            GroupRow(group: group, hasTV: tvSpeaker != nil,
+                                     status: system.playbackStates[group.id],
+                                     track: system.nowPlaying[group.id],
+                                     details: system.speakerDetails)
+                                .opacity(0.55)
+                            Image(systemName: "lock.fill")
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Locked, requires AudioVue Pro")
+                        }
+                    }
+                    .tint(.primary)
+                    .contextMenu {
+                        Button {
+                            pro.useAsFreeRoom(group.id)
+                        } label: {
+                            Label("Make This My Free Room", systemImage: "lock.open")
+                        }
+                        Button {
+                            proPrompt = ProPrompt(reason: nil)
+                        } label: {
+                            Label("Unlock AudioVue Pro", systemImage: "star.circle")
+                        }
+                    }
+                }
             }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                if let tvSpeaker {
+                if let tvSpeaker, unlocked {
                     Button {
                         Task {
                             do { try await system.switchToTV(tvSpeaker) }

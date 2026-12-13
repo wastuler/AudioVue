@@ -3,10 +3,11 @@ import StoreKit
 
 /// AudioVue Pro: a one-time, non-consumable in-app purchase (StoreKit 2).
 ///
-/// Free:  rooms, playback, volume, TV, None, Stop All, shuffle/repeat, grouping, speaker
-///        info, Help, Spotify / Apple Music links and Sonos Favorites, up to `freeTileLimit` tiles.
-/// Pro:   unlimited source tiles, internet radio / audio, TIDAL and Deezer links,
-///        saving volume presets, and iCloud sync.
+/// Free:  one room (the first one opened; switchable), playback, volume, TV, None, Stop All
+///        Rooms, shuffle/repeat, speaker info, Help, one source tile (Spotify, Apple Music or a
+///        Sonos Favorite) besides TV and None, and one saved volume preset per room.
+/// Pro:   every room and grouping, unlimited source tiles, internet radio / audio, TIDAL and
+///        Deezer links, unlimited volume presets, and iCloud sync.
 ///
 /// Anything a person already set up before Pro existed (extra tiles, presets, sync) keeps
 /// working; Pro only gates adding *new* Pro things.
@@ -18,13 +19,17 @@ import StoreKit
 @MainActor
 final class ProStore {
     static let productID = "my.audiovue.pro"
-    static let freeTileLimit = 3
+    /// Source tiles allowed without Pro (TV and None don't count).
+    static let freeTileLimit = 1
+    /// Saved volume presets per room without Pro.
+    static let freePresetLimit = 1
 
     /// Features shown on the upgrade screen, in order.
     static let benefits: [ProBenefit] = [
+        ProBenefit(icon: "hifispeaker.2.fill", title: "Every room", detail: "Control all your Sonos rooms, and group them to play in sync."),
         ProBenefit(icon: "square.grid.3x3.fill", title: "Unlimited sources", detail: "Add as many playlists, albums and stations as you like."),
         ProBenefit(icon: "antenna.radiowaves.left.and.right", title: "Internet radio and more services", detail: "Radio stream links, podcasts and audio files, plus TIDAL and Deezer links."),
-        ProBenefit(icon: "speaker.wave.2.fill", title: "Volume presets", detail: "Save your favorite levels for each room."),
+        ProBenefit(icon: "speaker.wave.2.fill", title: "Volume presets", detail: "Save as many favorite levels as you like for each room."),
         ProBenefit(icon: "icloud.fill", title: "iCloud sync", detail: "Your tiles on all your devices, and back after reinstalling."),
         ProBenefit(icon: "heart.fill", title: "Support an independent developer", detail: "One purchase, yours for good. No subscription."),
     ]
@@ -35,6 +40,26 @@ final class ProStore {
     var message: String?
 
     private let cacheKey = "pro.unlocked"
+    private let freeRoomKey = "pro.freeRoomID"
+
+    /// The one room a free user can control (a group's coordinator ID). Set the first time
+    /// they open a room; they can switch it from a locked room's menu.
+    private(set) var freeRoomID: String? = UserDefaults.standard.string(forKey: "pro.freeRoomID")
+
+    /// Whether this room can be opened. With Pro, every room. Without it, only the free room,
+    /// or any room if the free room hasn't been chosen yet or no longer exists.
+    func canOpenRoom(_ id: String, among currentIDs: [String]) -> Bool {
+        if isPro { return true }
+        guard let freeRoomID, currentIDs.contains(freeRoomID) else { return true }
+        return freeRoomID == id
+    }
+
+    /// Makes this the free room (called when a free user opens a room it may open).
+    func useAsFreeRoom(_ id: String) {
+        guard !isPro else { return }
+        freeRoomID = id
+        UserDefaults.standard.set(id, forKey: freeRoomKey)
+    }
     private var updatesTask: Task<Void, Never>?
 
     init() {

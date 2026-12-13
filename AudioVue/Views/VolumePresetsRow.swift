@@ -33,11 +33,11 @@ struct VolumePresetsRow: View {
                 }
 
                 Button {
-                    // Saving presets is Pro; using presets you already have stays free.
-                    if pro.isPro {
+                    // Free: one saved preset per room. Pro: as many as the room allows.
+                    if pro.isPro || presets.count < ProStore.freePresetLimit {
                         store.save(level: currentLevel, for: roomID)
                     } else {
-                        proPrompt = ProPrompt(reason: "Saving volume presets is part of AudioVue Pro.")
+                        proPrompt = ProPrompt(reason: "Free includes \(ProStore.freePresetLimit) volume preset per room. Unlock Pro to save more.")
                     }
                 } label: {
                     Label(alreadySaved ? "Saved" : "Save \(currentLevel)",

@@ -266,10 +266,10 @@ struct AddSourceView: View {
         }
     }
 
-    /// Free includes `ProStore.freeTileLimit` tiles (TV and None don't count).
+    /// Free includes `ProStore.freeTileLimit` source tile (TV and None don't count).
     private func tileLimitReason() -> String? {
         guard !pro.isPro, sources.items.count >= ProStore.freeTileLimit else { return nil }
-        return "Free includes \(ProStore.freeTileLimit) source tiles. Unlock Pro to add as many as you like."
+        return "Free includes the TV tile and \(ProStore.freeTileLimit) source tile. Unlock Pro to add as many as you like."
     }
 
     /// Radio / audio links and TIDAL / Deezer links are Pro; Spotify, Apple Music and Sonos

@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.73", notes: "Free now includes 1 room, the TV tile plus 1 source tile, and 1 volume preset per room. Pro unlocks every room and grouping, unlimited sources and presets, radio, TIDAL, Deezer and iCloud sync."),
         .init(version: "1.0.72", notes: "AudioVue Pro: a one-time purchase that unlocks unlimited source tiles, internet radio, TIDAL and Deezer links, saving volume presets and iCloud sync. Restore Purchases is in About."),
         .init(version: "1.0.71", notes: "Privacy links to the full policy at joyrenewed.com, and its \"When the app uses the internet\" section now covers every artwork and name lookup."),
         .init(version: "1.0.70", notes: "About now links to the developer's website, joyrenewed.com."),

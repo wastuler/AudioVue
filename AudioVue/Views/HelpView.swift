@@ -155,7 +155,9 @@ extension HelpSection {
 
         HelpSection(title: "AudioVue Pro", systemImage: "star.circle", items: [
             HelpItem(question: "What's free and what's Pro?",
-                     answer: "**Free:** rooms, playback, volume, TV, None, Stop All Rooms, shuffle and repeat, grouping, speaker info, and up to **3 source tiles** from Spotify, Apple Music or your Sonos Favorites.\n\n**Pro:** unlimited source tiles, internet radio and audio links, TIDAL and Deezer links, saving volume presets, and iCloud sync."),
+                     answer: "**Free:** **1 room**, playback, volume, TV, None, Stop All Rooms, shuffle and repeat, speaker info, the TV tile plus **1 source tile** (Spotify, Apple Music or a Sonos Favorite), and **1 volume preset** per room.\n\n**Pro:** every room and grouping, unlimited source tiles, internet radio and audio links, TIDAL and Deezer links, unlimited volume presets, and iCloud sync."),
+            HelpItem(question: "Which room is my free room? Can I change it?",
+                     answer: "The first room you open becomes your free room. Other rooms show a lock. To switch, press and hold a locked room on the home screen and tap **Make This My Free Room**."),
             HelpItem(question: "How much is Pro, and is it a subscription?",
                      answer: "It's a **one-time purchase**, not a subscription. You pay once and keep it. The price is shown on the upgrade screen (**About ▸ Unlock AudioVue Pro**)."),
             HelpItem(question: "I bought Pro on another device. How do I get it here?",

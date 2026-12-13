@@ -6,6 +6,8 @@ struct GroupDetailView: View {
 
     @State private var player: GroupPlayer?
     @State private var showingGrouping = false
+    @State private var proPrompt: ProPrompt?
+    @Environment(ProStore.self) private var pro
     @State private var showingSpeakerInfo = false
 
     private var group: ZoneGroup? { system.groups.first { $0.id == coordinatorID } }
@@ -30,10 +32,25 @@ struct GroupDetailView: View {
                     Label("Speaker Info", systemImage: "info.circle")
                 }
                 .disabled(group == nil)
-                Button { showingGrouping = true } label: {
+                Button {
+                    if pro.isPro {
+                        showingGrouping = true
+                    } else {
+                        proPrompt = ProPrompt(reason: "Grouping rooms is part of AudioVue Pro.")
+                    }
+                } label: {
                     Label("Group Rooms", systemImage: "square.stack.3d.up")
                 }
                 .disabled(group == nil)
+            }
+        }
+        .sheet(item: $proPrompt) { prompt in
+            ProPaywallView(reason: prompt.reason)
+        }
+        .onAppear {
+            // The first room a free user opens becomes their free room.
+            if !pro.isPro, pro.canOpenRoom(coordinatorID, among: system.groups.map(\.id)) {
+                pro.useAsFreeRoom(coordinatorID)
             }
         }
         .sheet(isPresented: $showingGrouping) {
