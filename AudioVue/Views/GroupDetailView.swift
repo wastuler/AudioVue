@@ -118,20 +118,33 @@ struct NowPlayingView: View {
     }
 
     private var artwork: some View {
-        AsyncImage(url: showsTrack ? player.track.artURL : nil) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFill()
-            } else {
-                ZStack {
-                    Rectangle().fill(.quaternary)
-                    Image(systemName: !showsTrack ? "speaker.slash" : player.track.isTV ? "tv" : "music.note")
-                        .font(.title)
-                        .foregroundStyle(.secondary)
+        // AsyncImage keeps showing its last loaded picture when its URL changes to nil,
+        // so swap in a plain placeholder when stopped, and reload whenever the art changes.
+        Group {
+            if showsTrack, let url = player.track.artURL {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        artworkPlaceholder
+                    }
                 }
+                .id(url)
+            } else {
+                artworkPlaceholder
             }
         }
         .frame(width: 80, height: 80)
         .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var artworkPlaceholder: some View {
+        ZStack {
+            Rectangle().fill(.quaternary)
+            Image(systemName: !showsTrack ? "speaker.slash" : player.track.isTV ? "tv" : "music.note")
+                .font(.title)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var progress: some View {
