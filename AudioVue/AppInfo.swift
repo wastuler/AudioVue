@@ -4,7 +4,7 @@ import Foundation
 /// Leave a value empty ("") to hide that row.
 enum AppInfo {
     static let developerName = "Renewed Joy Creative Inc."
-    static let websiteURL = "https://joyrenewed.com"
+    static let websiteURL = "https://www.joyrenewed.com"
     static let supportEmail = ""        // e.g. "you@example.com"
     static let copyrightYear = "2026"
 
@@ -16,8 +16,8 @@ enum AppInfo {
     /// account page and every mention of a Sonos account are hidden. Set to true (and fill
     /// in SonosCredentials.swift) to bring it back.
     static let sonosAccountEnabled = false
-    static let privacyPolicyURL = "https://joyrenewed.com/audiovue/privacy/"
-    static let supportURL = "https://joyrenewed.com/audiovue/support/"
+    static let privacyPolicyURL = "https://www.joyrenewed.com/audiovue/privacy/"
+    static let supportURL = "https://www.joyrenewed.com/audiovue/support/"
     static let privacyEffectiveDate = "November 30, 2026"
 
     // Read from Info.plist so they always match the build.

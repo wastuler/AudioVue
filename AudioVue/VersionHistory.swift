@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.81", notes: "Website, support and privacy links now use www.joyrenewed.com."),
         .init(version: "1.0.80", notes: "Better on iPad: the room screen stays a comfortable width, and source tiles are sized to fit more across."),
         .init(version: "1.0.79", notes: "AudioVue runs on iPad again, full screen."),
         .init(version: "1.0.78", notes: "AudioVue is now an iPhone app. iPads can still run it in iPhone mode."),
