@@ -12,6 +12,9 @@ final class GroupPlayer {
     private(set) var groupMuted = false
     private(set) var shuffle = false
     private(set) var repeatMode: RepeatMode = .off
+    /// The next song in the queue, when it can be known (queue playback, shuffle off).
+    private(set) var upNext: QueueItem?
+    private var upNextKey = ""
     /// The room's current media URI (queue, station or TV), used to highlight the playing source.
     private(set) var mediaURI = ""
     /// The saved source last started in this room from AudioVue (remembered between launches).
@@ -90,6 +93,7 @@ final class GroupPlayer {
                 shuffle = PlayMode.isShuffle(mode)
                 repeatMode = PlayMode.repeatMode(mode)
             }
+            await refreshUpNext(using: device)
 
             // Don't fight the user's finger while they're dragging a slider.
             if Date().timeIntervalSince(lastVolumeChange) > 3 {
@@ -165,6 +169,32 @@ final class GroupPlayer {
     func previous() async {
         await perform { try await coordinator.previous() }
         await refresh()
+    }
+
+    /// Looks up the next song in the queue, but only when the track or play mode changed.
+    /// With shuffle on, Sonos picks the next song itself, so nothing is shown.
+    private func refreshUpNext(using device: SonosDevice) async {
+        guard mediaURI.hasPrefix("x-rincon-queue:"), !track.isTV, track.trackNumber > 0,
+              !shuffle, repeatMode != .one else {
+            upNext = nil; upNextKey = ""; return
+        }
+        let key = "\(track.trackNumber)|\(repeatMode)|\(track.title)"
+        guard key != upNextKey else { return }
+        upNextKey = key
+        // trackNumber is 1-based, so it is also the 0-based index of the next song.
+        if let result = try? await device.queueItem(at: track.trackNumber) {
+            if let item = result.item {
+                upNext = item
+            } else if repeatMode == .all, result.total > 0,
+                      let first = try? await device.queueItem(at: 0).item {
+                upNext = first      // end of the queue: repeat all goes back to the start
+            } else {
+                upNext = nil        // last song
+            }
+        } else {
+            upNext = nil
+            upNextKey = ""          // try again next refresh
+        }
     }
 
     /// Shuffle only applies to the queue (playlists, albums, tracks), not radio or TV.

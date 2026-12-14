@@ -39,6 +39,8 @@ struct TrackInfo: Equatable {
     var artURL: URL?
     var duration: TimeInterval = 0
     var position: TimeInterval = 0
+    /// 1-based position in the room's queue (0 when not playing from the queue).
+    var trackNumber = 0
 
     static let empty = TrackInfo()
 
@@ -203,4 +205,11 @@ enum PlayMode {
     static func withShuffle(_ on: Bool, from mode: String) -> String {
         make(shuffle: on, repeat: repeatMode(mode))
     }
+}
+
+/// One song in a room's queue, e.g. the next one up.
+struct QueueItem: Equatable {
+    var title: String
+    var artist: String
+    var artURL: URL?
 }
