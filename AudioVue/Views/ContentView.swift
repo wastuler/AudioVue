@@ -280,7 +280,7 @@ struct ContentView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("AudioVue")
                 .font(.largeTitle.bold())
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color("BrandNavy"))   // logo navy; a light tint in Dark Mode
                 .accessibilityAddTraits(.isHeader)
             if pro.isPro {
                 Label("Pro", systemImage: "star.fill")

@@ -145,6 +145,8 @@ struct AboutView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+
+                builtBy
             }
             .navigationTitle("About")
             .navigationBarTitleDisplayMode(.inline)
@@ -157,6 +159,36 @@ struct AboutView: View {
                 }
             }
         }
+    }
+
+    /// "Built by:" with the Renewed Joy Creative logo, at the very bottom. The logo links to
+    /// the developer's website when one is set. (Light and dark versions are in the
+    /// BuiltByLogo image set.)
+    private var builtBy: some View {
+        Section {
+            VStack(spacing: 10) {
+                Text("Built by:")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let url = URL(string: AppInfo.websiteURL), !AppInfo.websiteURL.isEmpty {
+                    Link(destination: url) { builtByLogo }
+                        .accessibilityHint("Opens the developer's website")
+                } else {
+                    builtByLogo
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    private var builtByLogo: some View {
+        Image("BuiltByLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: 220)
+            .accessibilityLabel(AppInfo.developerName)
     }
 
     private var header: some View {
