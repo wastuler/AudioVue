@@ -18,7 +18,8 @@ struct SourcesView: View {
     @State private var showingAddSource = false
     @State private var proPrompt: ProPrompt?
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    /// Three tiles across on iPhone; more, smaller-than-huge tiles on iPad.
+    private let columns = [GridItem(.adaptive(minimum: 96, maximum: 170), spacing: 10)]
 
     var body: some View {
         let tvSpeakers = system.homeTheaterSpeakers(in: player.group)

@@ -106,8 +106,11 @@ struct NowPlayingView: View {
                         .multilineTextAlignment(.center)
                 }
             }
+            // On iPad, keep the cards a comfortable width, centred.
+            .frame(maxWidth: 760)
             .padding(.horizontal)
             .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
         }
         .background(Color(.systemGroupedBackground))
     }
