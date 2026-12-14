@@ -29,6 +29,8 @@ struct ContentView: View {
             }
             .background { LogoWatermark() }
             .navigationTitle("AudioVue")
+            // The title is drawn by `homeTitle` so it can carry the Free / Pro badge.
+            .toolbarTitleDisplayMode(.inline)
             .sheet(item: $proPrompt) { prompt in
                 ProPaywallView(reason: prompt.reason)
             }
@@ -36,6 +38,10 @@ struct ContentView: View {
                 GroupDetailView(coordinatorID: coordinatorID)
             }
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    // Hides the small system title; `homeTitle` shows the name instead.
+                    Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                }
                 ToolbarItemGroup(placement: .topBarLeading) {
                     if AppInfo.sonosAccountEnabled {
                         Button { showingAccount = true } label: {
@@ -207,6 +213,8 @@ struct ContentView: View {
             }
            }
           } header: {
+           VStack(alignment: .leading, spacing: 14) {
+            homeTitle
             HStack(spacing: 6) {
                 Image(systemName: "house.fill")
                 Text(systemName)
@@ -224,7 +232,8 @@ struct ContentView: View {
                 Spacer()
                 Text(system.groups.count == 1 ? "1 room" : "\(system.groups.count) rooms")
             }
-            .textCase(nil)
+           }
+           .textCase(nil)
           }
         }
         .refreshable { await system.refresh() }
@@ -265,7 +274,51 @@ struct ContentView: View {
         }
     }
 
+    /// "AudioVue" in large type with a Free or Pro badge beside it. In Free, tapping the
+    /// badge opens the upgrade sheet.
+    private var homeTitle: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("AudioVue")
+                .font(.largeTitle.bold())
+                .foregroundStyle(.primary)
+                .accessibilityAddTraits(.isHeader)
+            if pro.isPro {
+                Label("Pro", systemImage: "star.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(.tint))
+                    .accessibilityLabel("AudioVue Pro")
+            } else {
+                Button {
+                    proPrompt = ProPrompt(reason: nil)
+                } label: {
+                    Text("Free")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("AudioVue Free")
+                .accessibilityHint("Shows what AudioVue Pro adds")
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
     private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            homeTitle
+                .padding(.horizontal, 20)
+                .padding(.top, 4)
+            emptyStateContent
+        }
+    }
+
+    private var emptyStateContent: some View {
         ContentUnavailableView {
             Label("Looking for Sonos…", systemImage: "hifispeaker.2")
         } description: {
