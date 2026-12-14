@@ -161,15 +161,12 @@ struct AboutView: View {
         }
     }
 
-    /// "Built by:" with the Renewed Joy Creative logo, at the very bottom. The logo links to
-    /// the developer's website when one is set. (Light and dark versions are in the
-    /// BuiltByLogo image set.)
+    /// The "built by Renewed Joy Creative" logo, at the very bottom. It links to the
+    /// developer's website when one is set. (Light and dark versions are in the
+    /// BuiltByRenewedJoy image set.)
     private var builtBy: some View {
         Section {
-            VStack(spacing: 10) {
-                Text("Built by:")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            Group {
                 if let url = URL(string: AppInfo.websiteURL), !AppInfo.websiteURL.isEmpty {
                     Link(destination: url) { builtByLogo }
                         .accessibilityHint("Opens the developer's website")
@@ -184,11 +181,11 @@ struct AboutView: View {
     }
 
     private var builtByLogo: some View {
-        Image("BuiltByLogo")
+        Image("BuiltByRenewedJoy")
             .resizable()
             .scaledToFit()
             .frame(maxWidth: 220)
-            .accessibilityLabel(AppInfo.developerName)
+            .accessibilityLabel("Built by \(AppInfo.developerName)")
     }
 
     private var header: some View {

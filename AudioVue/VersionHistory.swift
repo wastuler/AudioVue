@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.77", notes: "About now shows the new \"built by\" Renewed Joy Creative logo, with \"built by\" in script above the name."),
         .init(version: "1.0.76", notes: "About now ends with \"Built by:\" and the Renewed Joy Creative logo, which links to joyrenewed.com. The AudioVue title on the home screen is now the logo's navy blue."),
         .init(version: "1.0.75", notes: "The home screen shows whether you're on AudioVue Free or Pro, next to the app name. In Free, tap the badge to see what Pro adds."),
         .init(version: "1.0.74", notes: "In Free, source tiles beyond your free one are grayed out with a lock and open the Pro screen when tapped. Press and hold a locked tile to make it your free tile instead."),
