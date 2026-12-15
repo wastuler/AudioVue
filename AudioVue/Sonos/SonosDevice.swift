@@ -100,27 +100,8 @@ struct SonosDevice {
             uri: r["TrackURI"] ?? "",
             artURL: artURL,
             duration: TimeFormat.seconds(r["TrackDuration"]),
-            position: TimeFormat.seconds(r["RelTime"]),
-            trackNumber: Int(r["Track"] ?? "") ?? 0
+            position: TimeFormat.seconds(r["RelTime"])
         )
-    }
-
-    /// One song from the room's queue (Q:0) at a 0-based index, and the queue's length.
-    func queueItem(at index: Int) async throws -> (item: QueueItem?, total: Int) {
-        let r = try await soap.call(.contentDirectory, "Browse",
-                                    ["ObjectID": "Q:0",
-                                     "BrowseFlag": "BrowseDirectChildren",
-                                     "Filter": "dc:title,dc:creator,upnp:albumArtURI",
-                                     "StartingIndex": String(max(0, index)),
-                                     "RequestedCount": "1",
-                                     "SortCriteria": ""])
-        let total = Int(r["TotalMatches"] ?? "") ?? 0
-        guard let first = DIDLItemParser.parse(r["Result"] ?? "").first else { return (nil, total) }
-        var artURL: URL?
-        if let art = first["upnp:albumArtURI"], !art.isEmpty {
-            artURL = art.hasPrefix("http") ? URL(string: art) : URL(string: "http://\(host):1400\(art)")
-        }
-        return (QueueItem(title: first["dc:title"] ?? "", artist: first["dc:creator"] ?? "", artURL: artURL), total)
     }
 
     // MARK: Per-speaker volume

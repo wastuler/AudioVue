@@ -122,46 +122,6 @@ struct NowPlayingView: View {
     private var showsTrack: Bool { player.state != .stopped }
 
     private var nowPlayingHeader: some View {
-        VStack(alignment: .trailing, spacing: 10) {
-            if showsTrack, let next = player.upNext {
-                upNextChip(next)
-            }
-            nowPlayingRow
-        }
-    }
-
-    /// "Up next" in the card's upper right corner: the next song in the queue.
-    private func upNextChip(_ next: QueueItem) -> some View {
-        HStack(spacing: 8) {
-            AsyncImage(url: next.artURL) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    Rectangle().fill(.quaternary)
-                }
-            }
-            .id(next.artURL)
-            .frame(width: 28, height: 28)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
-            VStack(alignment: .leading, spacing: 0) {
-                Text("UP NEXT")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(next.artist.isEmpty ? next.title : "\(next.title) · \(next.artist)")
-                    .font(.caption)
-                    .lineLimit(1)
-            }
-        }
-        .padding(.leading, 4)
-        .padding(.trailing, 10)
-        .padding(.vertical, 4)
-        .frame(maxWidth: 260, alignment: .leading)
-        .background(Color(.tertiarySystemFill), in: Capsule())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Up next: \(next.title)\(next.artist.isEmpty ? "" : " by \(next.artist)")")
-    }
-
-    private var nowPlayingRow: some View {
         HStack(spacing: 14) {
             artwork
             VStack(alignment: .leading, spacing: 3) {
