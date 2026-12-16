@@ -84,7 +84,7 @@ extension HelpSection {
             HelpItem(question: "Which Sonos products don't work?",
                      answer: "**Sonos Ace** and **Ace Ultra** headphones, and portable speakers (Move, Roam) while they're in **Bluetooth mode**. AudioVue only reaches speakers over Wi‑Fi."),
             HelpItem(question: "Does it work with older Sonos systems (S1)?",
-                     answer: "Yes. AudioVue has been tested on a Play:5 running S1. Older models may not appear automatically. If one is missing, tap **+** on the home screen and add it by its IP address."),
+                     answer: "Yes. AudioVue has been tested on a Play:5 running S1. It didn't appear automatically, so it was added by IP address and then worked normally. Older models may not appear on their own. If one is missing, tap **+** on the home screen and add it by its IP address."),
             HelpItem(question: "Is AudioVue made by Sonos?",
                      answer: "No. AudioVue is an independent app and isn't affiliated with or endorsed by Sonos. It uses the local network controls built into Sonos speakers. These aren't an official public Sonos service, so a future Sonos update could change how some features work."),
         ]),
@@ -95,7 +95,7 @@ extension HelpSection {
             HelpItem(question: "Why does AudioVue ask for Local Network access?",
                      answer: "That's how it finds and talks to your speakers on your Wi‑Fi. If you tapped Don't Allow, turn it on in **Settings ▸ Privacy & Security ▸ Local Network ▸ AudioVue**."),
             HelpItem(question: "No rooms show up. What can I try?",
-                     answer: "Check that your iPhone is on the same Wi‑Fi as your speakers (not cellular or a guest network) and that Local Network access is on. Pull down to refresh. If your router separates devices, tap **+** on the home screen and add a speaker by its IP address (you can find it in the Sonos app's system settings, or your router's device list). Once added by IP, a speaker works normally; in testing, a Playbar that didn't appear on its own played fine after being added this way."),
+                     answer: "Check that your iPhone is on the same Wi‑Fi as your speakers (not cellular or a guest network) and that Local Network access is on. Pull down to refresh. If your router separates devices, tap **+** on the home screen and add a speaker by its IP address (you can find it in the Sonos app's system settings, or your router's device list). Once added by IP, a speaker works normally; in testing, a Play:5 on an older S1 system didn't appear on its own but played fine after being added this way."),
         ]),
 
         HelpSection(title: "Sources", systemImage: "square.grid.2x2", items: [
