@@ -212,14 +212,27 @@ final class GroupPlayer {
         let device = coordinator
         let coordinatorID = group.coordinator.id
         errorMessage = nil
-        await perform {
-            if let link = source.link {
+        if let link = source.link {
+            do {
                 try await device.playShareLink(link, title: source.displayTitle,
                                                coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
-            } else if let favorite = source.favorite {
-                try await device.playFavorite(favorite, coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
-            } else if let stream = source.stream {
-                try await device.playStream(stream, title: source.displayTitle)
+            } catch let error as SonosError {
+                // The speaker answered but refused the link. Almost always this means the
+                // music service isn't added in the Sonos app, so say exactly what to do.
+                switch error {
+                case .upnpFault, .http: errorMessage = Self.serviceSetupMessage(for: link)
+                default:                errorMessage = error.localizedDescription
+                }
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        } else {
+            await perform {
+                if let favorite = source.favorite {
+                    try await device.playFavorite(favorite, coordinatorID: coordinatorID, replaceQueue: replaceQueue, shuffle: shuffle)
+                } else if let stream = source.stream {
+                    try await device.playStream(stream, title: source.displayTitle)
+                }
             }
         }
         if replaceQueue, errorMessage == nil { rememberStarted(source.id) }
@@ -268,6 +281,18 @@ final class GroupPlayer {
         if group.members.count == 1 { groupMuted = newValue }   // keep the Mute chip in step
         lastVolumeChange = .now
         await perform { try await SonosDevice(host: speaker.host).setMuted(newValue) }
+    }
+
+    /// Friendly explanation for a music link the speaker wouldn't play.
+    static func serviceSetupMessage(for link: MusicLink) -> String {
+        let service = link.service.displayName
+        let kind: String
+        switch link.kind {
+        case .playlist: kind = "playlist"
+        case .album:    kind = "album"
+        case .track:    kind = "song"
+        }
+        return "Sonos couldn't play this \(service) \(kind). Make sure \(service) is added in the Sonos app (Settings ▸ Services & Voice) and the \(kind) is public, then try again."
     }
 
     private func perform(_ operation: () async throws -> Void) async {

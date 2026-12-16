@@ -139,6 +139,8 @@ extension HelpSection {
         ]),
 
         HelpSection(title: "Playing Music", systemImage: "music.note", items: [
+            HelpItem(question: "Why won't my Spotify playlist play?",
+                     answer: "Sonos plays Spotify, Apple Music, TIDAL and Deezer links through your own account, so the service has to be added in the Sonos app first: open the Sonos app, go to **Settings ▸ Services & Voice**, and add the service. Also check that the playlist is public. Once the service is added, the same tile will play. AudioVue can't add services for you or see which ones you've added."),
             HelpItem(question: "Why can't I shuffle or repeat a radio station?",
                      answer: "Shuffle and Repeat work on playlists and albums (the room's queue). Radio, stations and the TV play live, so Sonos doesn't allow it."),
             HelpItem(question: "Why can't I pause the TV?",
