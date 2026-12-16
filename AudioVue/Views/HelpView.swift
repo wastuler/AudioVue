@@ -80,7 +80,7 @@ extension HelpSection {
             HelpItem(question: "Is AudioVue only for Sonos?",
                      answer: "Yes. AudioVue works only with **Sonos** speakers. It doesn't control Bose, JBL, Samsung, LG, Denon HEOS, Bluesound, Yamaha or other brands, and it isn't a Bluetooth or AirPlay player."),
             HelpItem(question: "Which Sonos speakers are supported?",
-                     answer: "Any Sonos speaker connected to your Wi‑Fi should work. AudioVue has been tested on **Beam** and **Beam Ultra** soundbars with **Era 100** surround speakers; the others are expected to work the same way.\n\n• **Soundbars** (with the TV tile): Beam and Beam Ultra (tested), Arc, Arc Ultra, Ray, Playbar and Playbase\n• **Speakers:** Era 100 (tested, including as surrounds), Play, One, One SL, Era 300, Five, Play:1, Play:3, Play:5, and IKEA Symfonisk\n• **Components:** Amp, Port, Connect, Connect:Amp, and Sub. Surrounds and subs are part of their soundbar's room, not separate rooms\n• **Portable:** Move, Move 2, Roam and Roam 2, while they're on Wi‑Fi"),
+                     answer: "Any Sonos speaker connected to your Wi‑Fi should work. AudioVue has been tested on **Beam**, **Beam Ultra** and **Playbar** soundbars, with **Era 100** surround speakers; the others are expected to work the same way.\n\n• **Soundbars** (with the TV tile): Beam, Beam Ultra and Playbar (tested), Arc, Arc Ultra, Ray and Playbase\n• **Speakers:** Era 100 (tested, including as surrounds), Play, One, One SL, Era 300, Five, Play:1, Play:3, Play:5, and IKEA Symfonisk\n• **Components:** Amp, Port, Connect, Connect:Amp, and Sub. Surrounds and subs are part of their soundbar's room, not separate rooms\n• **Portable:** Move, Move 2, Roam and Roam 2, while they're on Wi‑Fi"),
             HelpItem(question: "Which Sonos products don't work?",
                      answer: "**Sonos Ace** and **Ace Ultra** headphones, and portable speakers (Move, Roam) while they're in **Bluetooth mode**. AudioVue only reaches speakers over Wi‑Fi."),
             HelpItem(question: "Does it work with older Sonos systems (S1)?",
@@ -95,7 +95,7 @@ extension HelpSection {
             HelpItem(question: "Why does AudioVue ask for Local Network access?",
                      answer: "That's how it finds and talks to your speakers on your Wi‑Fi. If you tapped Don't Allow, turn it on in **Settings ▸ Privacy & Security ▸ Local Network ▸ AudioVue**."),
             HelpItem(question: "No rooms show up. What can I try?",
-                     answer: "Check that your iPhone is on the same Wi‑Fi as your speakers (not cellular or a guest network) and that Local Network access is on. Pull down to refresh. If your router separates devices, tap **+** on the home screen and add a speaker by its IP address (you can find it in the Sonos app's system settings, or your router's device list)."),
+                     answer: "Check that your iPhone is on the same Wi‑Fi as your speakers (not cellular or a guest network) and that Local Network access is on. Pull down to refresh. If your router separates devices, tap **+** on the home screen and add a speaker by its IP address (you can find it in the Sonos app's system settings, or your router's device list). Once added by IP, a speaker works normally; in testing, a Playbar that didn't appear on its own played fine after being added this way."),
         ]),
 
         HelpSection(title: "Sources", systemImage: "square.grid.2x2", items: [
