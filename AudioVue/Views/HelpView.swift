@@ -94,6 +94,8 @@ extension HelpSection {
                      answer: "Sonos speakers set up in the Sonos app, and your iPhone on the **same Wi‑Fi network** as the speakers. AudioVue finds them automatically. No Sonos account or sign-in is needed."),
             HelpItem(question: "Why does AudioVue ask for Local Network access?",
                      answer: "That's how it finds and talks to your speakers on your Wi‑Fi. If you tapped Don't Allow, turn it on in **Settings ▸ Privacy & Security ▸ Local Network ▸ AudioVue**."),
+            HelpItem(question: "AudioVue finds my speakers but says Sonos is blocking it.",
+                     answer: "Sonos has **Connection Security** settings that can turn off the local control AudioVue uses. In the Sonos app, go to **Account ▸ Privacy & Security ▸ Connection Security**, turn **UPnP on** and **Authentication off**, then try again in AudioVue. These are Sonos's default settings, so they only need changing if they were switched before. Turning UPnP off also stops the Sonos app for Mac and Windows."),
             HelpItem(question: "No rooms show up. What can I try?",
                      answer: "Check that your iPhone is on the same Wi‑Fi as your speakers (not cellular or a guest network) and that Local Network access is on. Pull down to refresh. If your router separates devices, tap **+** on the home screen and add a speaker by its IP address (you can find it in the Sonos app's system settings, or your router's device list). Once added by IP, a speaker works normally; in testing, a Play:5 on an older S1 system didn't appear on its own but played fine after being added this way."),
         ]),

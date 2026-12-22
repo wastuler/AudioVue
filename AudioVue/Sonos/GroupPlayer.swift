@@ -219,9 +219,13 @@ final class GroupPlayer {
             } catch let error as SonosError {
                 // The speaker answered but refused the link. Almost always this means the
                 // music service isn't added in the Sonos app, so say exactly what to do.
-                switch error {
-                case .upnpFault, .http: errorMessage = Self.serviceSetupMessage(for: link)
-                default:                errorMessage = error.localizedDescription
+                if error.isBlockedBySonosSettings {
+                    errorMessage = error.localizedDescription
+                } else {
+                    switch error {
+                    case .upnpFault, .http: errorMessage = Self.serviceSetupMessage(for: link)
+                    default:                errorMessage = error.localizedDescription
+                    }
                 }
             } catch {
                 errorMessage = error.localizedDescription
