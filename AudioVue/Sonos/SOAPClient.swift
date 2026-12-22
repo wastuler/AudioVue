@@ -43,7 +43,7 @@ enum SonosError: LocalizedError {
 
     /// True when the speaker refused AudioVue outright (HTTP 401/403). Tested: this happens when
     /// UPnP is off in the Sonos app's Connection Security settings (HTTP 403). The Authentication
-    /// setting doesn't affect AudioVue.
+    /// and Guest Access settings don't affect AudioVue.
     var isBlockedBySonosSettings: Bool {
         if case .http(_, let status) = self { return status == 401 || status == 403 }
         return false
