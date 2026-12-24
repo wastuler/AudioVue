@@ -7,6 +7,7 @@ struct AudioVueApp: App {
     @State private var sources = SavedSources()
     @State private var volumePresets = VolumePresets()
     @State private var pro = ProStore()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -18,6 +19,10 @@ struct AudioVueApp: App {
                 .environment(pro)
                 .task { system.start() }
                 .task { await pro.start() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Leaving the app: refresh the widgets so they show what's playing now.
+            if phase == .background { WidgetBridge.reload() }
         }
     }
 }

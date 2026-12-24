@@ -143,6 +143,8 @@ extension HelpSection {
         ]),
 
         HelpSection(title: "Playing Music", systemImage: "music.note", items: [
+            HelpItem(question: "How do I add the AudioVue widget?",
+                     answer: "Widgets are part of **AudioVue Pro**.\n\n1. Press and hold an empty spot on your Home Screen and tap **Edit ▸ Add Widget**.\n2. Search for **AudioVue** and choose the small or medium size, then tap **Add Widget**.\n3. Press and hold the widget, tap **Edit Widget** and choose the room.\n\nThe widget shows what's playing, with play/pause, next and volume buttons. For the Lock Screen, press and hold the Lock Screen, tap **Customize ▸ Lock Screen** and add AudioVue under the clock.\n\nThe widget updates as soon as you tap one of its buttons, and when you leave the app. Otherwise iOS decides when to refresh it, so it can be a song behind. Open AudioVue once so the widget can find your rooms, and stay on your home Wi‑Fi."),
             HelpItem(question: "Why won't my Spotify playlist play?",
                      answer: "Sonos plays Spotify, Apple Music, TIDAL and Deezer links through your own account, so the service has to be added in the Sonos app first: open the Sonos app, go to **Settings ▸ Services & Voice**, and add the service. Also check that the playlist is public. Once the service is added, the same tile will play. AudioVue can't add services for you or see which ones you've added."),
             HelpItem(question: "Why can't I shuffle or repeat a radio station?",
@@ -161,7 +163,7 @@ extension HelpSection {
 
         HelpSection(title: "AudioVue Pro", systemImage: "star.circle", items: [
             HelpItem(question: "What's free and what's Pro?",
-                     answer: "**Free:** **1 room**, playback, volume, TV, None, Stop All Rooms, shuffle and repeat, speaker info, the TV tile plus **1 source tile** (Spotify, Apple Music or a Sonos Favorite), and **1 volume preset** per room.\n\n**Pro:** every room and grouping, unlimited source tiles, internet radio and audio links, TIDAL and Deezer links, unlimited volume presets, and iCloud sync."),
+                     answer: "**Free:** **1 room**, playback, volume, TV, None, Stop All Rooms, shuffle and repeat, speaker info, the TV tile plus **1 source tile** (Spotify, Apple Music or a Sonos Favorite), and **1 volume preset** per room.\n\n**Pro:** every room and grouping, unlimited source tiles, internet radio and audio links, TIDAL and Deezer links, unlimited volume presets, Home Screen and Lock Screen widgets, and iCloud sync."),
             HelpItem(question: "Which room is my free room? Can I change it?",
                      answer: "The first room you open becomes your free room. Other rooms show a lock. To switch, press and hold a locked room on the home screen and tap **Make This My Free Room**."),
             HelpItem(question: "Why are some of my tiles gray with a lock?",

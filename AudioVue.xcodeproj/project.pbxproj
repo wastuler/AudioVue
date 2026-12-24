@@ -6,8 +6,37 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		3FB2C0A030D1000100A2B001 /* AudioVueWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3FB2C0A030D1000100A1B001 /* AudioVueWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3FB2C0A030D1000100A3B001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3F768B5130BE5D3F00D6170F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3FB2C0A030D1000100ACB001;
+			remoteInfo = AudioVueWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3FB2C0A030D1000100A5B001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3FB2C0A030D1000100A2B001 /* AudioVueWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		3F768B5930BE5D3F00D6170F /* AudioVue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AudioVue.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3FB2C0A030D1000100A1B001 /* AudioVueWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AudioVueWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -17,6 +46,13 @@
 				Info.plist,
 			);
 			target = 3F768B5830BE5D3F00D6170F /* AudioVue */;
+		};
+		3FB2C0A030D1000100A6B001 /* Exceptions for "AudioVueWidget" folder in "AudioVueWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 3FB2C0A030D1000100ACB001 /* AudioVueWidgetExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -29,10 +65,25 @@
 			path = AudioVue;
 			sourceTree = "<group>";
 		};
+		3FB2C0A030D1000100A7B001 /* AudioVueWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				3FB2C0A030D1000100A6B001 /* Exceptions for "AudioVueWidget" folder in "AudioVueWidgetExtension" target */,
+			);
+			path = AudioVueWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		3F768B5630BE5D3F00D6170F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3FB2C0A030D1000100A8B001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -46,6 +97,7 @@
 			isa = PBXGroup;
 			children = (
 				3F768B5B30BE5D3F00D6170F /* AudioVue */,
+				3FB2C0A030D1000100A7B001 /* AudioVueWidget */,
 				3F768B5A30BE5D3F00D6170F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -54,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				3F768B5930BE5D3F00D6170F /* AudioVue.app */,
+				3FB2C0A030D1000100A1B001 /* AudioVueWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,11 +121,13 @@
 				3F768B5530BE5D3F00D6170F /* Sources */,
 				3F768B5630BE5D3F00D6170F /* Frameworks */,
 				3F768B5730BE5D3F00D6170F /* Resources */,
+				3FB2C0A030D1000100A5B001 /* Embed Foundation Extensions */,
 				3FA1B0C230C0A00100AB1E01 /* Auto Build Number */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				3FB2C0A030D1000100A4B001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3F768B5B30BE5D3F00D6170F /* AudioVue */,
@@ -83,6 +138,29 @@
 			productName = AudioVue;
 			productReference = 3F768B5930BE5D3F00D6170F /* AudioVue.app */;
 			productType = "com.apple.product-type.application";
+		};
+		3FB2C0A030D1000100ACB001 /* AudioVueWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3FB2C0A030D1000100ADB001 /* Build configuration list for PBXNativeTarget "AudioVueWidgetExtension" */;
+			buildPhases = (
+				3FB2C0A030D1000100A9B001 /* Sources */,
+				3FB2C0A030D1000100A8B001 /* Frameworks */,
+				3FB2C0A030D1000100AAB001 /* Resources */,
+				3FB2C0A030D1000100ABB001 /* Auto Build Number */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				3FB2C0A030D1000100A7B001 /* AudioVueWidget */,
+			);
+			name = AudioVueWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = AudioVueWidgetExtension;
+			productReference = 3FB2C0A030D1000100A1B001 /* AudioVueWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -95,6 +173,9 @@
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					3F768B5830BE5D3F00D6170F = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					3FB2C0A030D1000100ACB001 = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -114,12 +195,20 @@
 			projectRoot = "";
 			targets = (
 				3F768B5830BE5D3F00D6170F /* AudioVue */,
+				3FB2C0A030D1000100ACB001 /* AudioVueWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		3F768B5730BE5D3F00D6170F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3FB2C0A030D1000100AAB001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -146,7 +235,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Stamps every build with a new, always-higher build number (UTC date.time),\n# e.g. 20261212.2135, so TestFlight uploads never collide. The version (1.0.N)\n# still comes from MARKETING_VERSION.\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nBUILD=$(date -u +%Y%m%d.%H%M)\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD\" \"$PLIST\"\necho \"AudioVue build number: $BUILD\"\n";
+			shellScript = "# Stamps every build with a new, always-higher build number (UTC date.time),\n# e.g. 20261212.2135, so TestFlight uploads never collide. The version (1.0.N)\n# still comes from MARKETING_VERSION. Uses the number the widget was just stamped\n# with (it builds first) so the app and widget match, as the App Store requires.\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nSTAMP=\"${BUILT_PRODUCTS_DIR}/AudioVueBuildNumber.txt\"\nif [ -f \"$STAMP\" ] && [ $(( $(date +%s) - $(stat -f %m \"$STAMP\") )) -lt 900 ]; then\n  BUILD=$(cat \"$STAMP\")\nelse\n  BUILD=$(date -u +%Y%m%d.%H%M)\nfi\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD\" \"$PLIST\"\necho \"AudioVue build number: $BUILD\"\n";
+		};
+		3FB2C0A030D1000100ABB001 /* Auto Build Number */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Auto Build Number";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Stamps the widget with a new build number (UTC date.time) and saves it so the app,\n# which is built right after, uses the same number. App Store requires them to match.\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nBUILD=$(date -u +%Y%m%d.%H%M)\necho \"$BUILD\" > \"${BUILT_PRODUCTS_DIR}/AudioVueBuildNumber.txt\"\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD\" \"$PLIST\"\necho \"AudioVue widget build number: $BUILD\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -158,7 +266,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		3FB2C0A030D1000100A9B001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3FB2C0A030D1000100A4B001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3FB2C0A030D1000100ACB001 /* AudioVueWidgetExtension */;
+			targetProxy = 3FB2C0A030D1000100A3B001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		3F768B6230BE5D4300D6170F /* Debug */ = {
@@ -287,7 +410,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = AudioVue/AudioVue.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 84;
+				CURRENT_PROJECT_VERSION = 85;
 				DEVELOPMENT_TEAM = 5Q42RLX5JC;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -306,7 +429,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.84;
+				MARKETING_VERSION = 1.0.85;
 				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -326,7 +449,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = AudioVue/AudioVue.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 84;
+				CURRENT_PROJECT_VERSION = 85;
 				DEVELOPMENT_TEAM = 5Q42RLX5JC;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -345,7 +468,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.84;
+				MARKETING_VERSION = 1.0.85;
 				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -353,6 +476,62 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3FB2C0A030D1000100AEB001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AudioVueWidget/AudioVueWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 85;
+				DEVELOPMENT_TEAM = 5Q42RLX5JC;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AudioVueWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AudioVue;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AudioVue uses your local network to find and control your Sonos speakers.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.85;
+				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		3FB2C0A030D1000100AFB001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AudioVueWidget/AudioVueWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 85;
+				DEVELOPMENT_TEAM = 5Q42RLX5JC;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AudioVueWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AudioVue;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AudioVue uses your local network to find and control your Sonos speakers.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.85;
+				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -375,6 +554,15 @@
 			buildConfigurations = (
 				3F768B6530BE5D4300D6170F /* Debug */,
 				3F768B6630BE5D4300D6170F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3FB2C0A030D1000100ADB001 /* Build configuration list for PBXNativeTarget "AudioVueWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3FB2C0A030D1000100AEB001 /* Debug */,
+				3FB2C0A030D1000100AFB001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

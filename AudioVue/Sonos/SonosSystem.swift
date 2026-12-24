@@ -188,6 +188,7 @@ final class SonosSystem {
                     $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
                 }
                 lastError = nil
+                WidgetBridge.saveRooms(groups)
                 for speaker in result.flatMap(\.members) { remember(speaker.host) }
                 detectHomeTheaters(result.flatMap(\.members))
                 loadMissingSpeakerDetails(result.flatMap(\.members))

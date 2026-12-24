@@ -31,6 +31,7 @@ final class ProStore {
         ProBenefit(icon: "square.grid.3x3.fill", title: "Unlimited sources", detail: "Add as many playlists, albums and stations as you like."),
         ProBenefit(icon: "antenna.radiowaves.left.and.right", title: "Internet radio and more services", detail: "Radio stream links, podcasts and audio files, plus TIDAL and Deezer links."),
         ProBenefit(icon: "speaker.wave.2.fill", title: "Volume presets", detail: "Save as many favorite levels as you like for each room."),
+        ProBenefit(icon: "rectangle.on.rectangle", title: "Widgets", detail: "See what's playing and control a room from your Home Screen and Lock Screen."),
         ProBenefit(icon: "icloud.fill", title: "iCloud sync", detail: "Your tiles on all your devices, and back after reinstalling."),
         ProBenefit(icon: "heart.fill", title: "Support an independent developer", detail: "One purchase, yours for good. No subscription."),
     ]
@@ -102,6 +103,7 @@ final class ProStore {
     init() {
         // Remembered so Pro works straight away, even before the App Store answers.
         isPro = UserDefaults.standard.bool(forKey: cacheKey)
+        WidgetBridge.savePro(isPro)
         updatesTask = Task { [weak self] in
             for await update in Transaction.updates {
                 if case .verified(let transaction) = update {
@@ -182,6 +184,7 @@ final class ProStore {
     private func setPro(_ value: Bool) {
         isPro = value
         UserDefaults.standard.set(value, forKey: cacheKey)
+        WidgetBridge.savePro(value)
     }
 }
 
