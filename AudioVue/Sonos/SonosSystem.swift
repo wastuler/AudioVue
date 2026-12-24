@@ -94,6 +94,7 @@ final class SonosSystem {
     /// Stops every room, including rooms playing the TV. Returns the names of rooms that
     /// couldn't be stopped (rooms that were already stopped don't count as failures).
     func stopAllRooms() async -> [String] {
+        LiveActivityController.endAll()
         let targets = groups.map { (name: $0.name, host: $0.coordinator.host, id: $0.coordinator.id) }
         var failed: [String] = []
         await withTaskGroup(of: String?.self) { taskGroup in

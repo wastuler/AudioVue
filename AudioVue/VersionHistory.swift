@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.86", notes: "Lock Screen and Dynamic Island card (Pro) for the room you're using, with mute, volume and play/pause buttons."),
         .init(version: "1.0.85", notes: "AudioVue widgets (Pro): see what's playing in a room and use play/pause, next and volume from your Home Screen or Lock Screen."),
         .init(version: "1.0.84", notes: "New Apple TV Shortcut tiles: one tap switches the soundbar to TV and runs a shortcut that opens an app like YouTube TV on your Apple TV."),
         .init(version: "1.0.83", notes: "If Sonos's Connection Security settings block AudioVue, it now says how to fix it instead of showing an HTTP 403 error. New Help entry."),

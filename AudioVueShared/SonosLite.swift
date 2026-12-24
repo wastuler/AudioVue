@@ -1,17 +1,21 @@
 import Foundation
 
+// Shared by the app and the widget extension (folder AudioVueShared is in both targets).
+// Types are `nonisolated` because the app target defaults to the main actor and the
+// widget target doesn't; this keeps them behaving the same in both.
+
 // MARK: - Rooms shared by the app
 
 /// A room the widget can show. The AudioVue app writes the list into the shared App Group
 /// each time it reads the system's rooms (see `WidgetBridge` in the app).
-struct WidgetRoom: Codable, Hashable, Sendable {
+nonisolated struct WidgetRoom: Codable, Hashable, Sendable {
     let id: String          // the room's speaker ID (RINCON_…)
     let name: String        // room name, e.g. "Living Room"
     let host: String        // address of the speaker leading the room's group; commands go here
     var groupName: String?  // e.g. "Living Room + 1" when grouped
 }
 
-enum SharedStore {
+nonisolated enum SharedStore {
     static let appGroup = "group.my.audiovue"
     static let roomsKey = "widget.rooms"
     static let proKey = "widget.isPro"
@@ -33,7 +37,7 @@ enum SharedStore {
 
 // MARK: - What a room is playing
 
-struct NowPlaying: Sendable {
+nonisolated struct NowPlaying: Sendable {
     var state = "STOPPED"   // PLAYING, PAUSED_PLAYBACK, STOPPED, TRANSITIONING
     var title = ""
     var artist = ""
@@ -56,14 +60,14 @@ struct NowPlaying: Sendable {
     }
 }
 
-struct WidgetSonosError: Error {
+nonisolated struct WidgetSonosError: Error {
     let message: String
 }
 
 // MARK: - The few Sonos commands the widget needs
 
 /// UPnP over HTTP on port 1400, the same way the app talks to the speakers.
-struct WidgetSonos: Sendable {
+nonisolated struct WidgetSonos: Sendable {
     let host: String
 
     private static let session: URLSession = {
@@ -150,6 +154,16 @@ struct WidgetSonos: Sendable {
         try await call(.avTransport, "Next")
     }
 
+    func isMuted() async throws -> Bool {
+        try await call(.groupRendering, "GetGroupMute")["CurrentMute"] == "1"
+    }
+
+    /// Mutes or unmutes the whole room (every speaker in its group).
+    func toggleMute() async throws {
+        let muted = try await isMuted()
+        try await call(.groupRendering, "SetGroupMute", [("InstanceID", "0"), ("DesiredMute", muted ? "0" : "1")])
+    }
+
     /// Changes the whole room's volume (every speaker in its group) by `delta`.
     func changeVolume(by delta: Int) async throws {
         try await call(.groupRendering, "SnapshotGroupVolume")
@@ -169,7 +183,7 @@ struct WidgetSonos: Sendable {
 
 /// Returns the text of every leaf element (first occurrence wins). Escaped XML inside a
 /// value, like TrackMetaData, comes back unescaped and can be read again.
-private enum LeafParser {
+nonisolated private enum LeafParser {
     static func values(in data: Data, keepPrefix: Bool = false) -> [String: String] {
         let collector = Collector(keepPrefix: keepPrefix)
         let parser = XMLParser(data: data)
@@ -178,7 +192,7 @@ private enum LeafParser {
         return collector.values
     }
 
-    private final class Collector: NSObject, XMLParserDelegate {
+    nonisolated private final class Collector: NSObject, XMLParserDelegate {
         let keepPrefix: Bool
         var values: [String: String] = [:]
         private var text = ""

@@ -73,6 +73,11 @@
 			path = AudioVueWidget;
 			sourceTree = "<group>";
 		};
+		3FB2C0A030D1000100B0B001 /* AudioVueShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AudioVueShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -98,6 +103,7 @@
 			children = (
 				3F768B5B30BE5D3F00D6170F /* AudioVue */,
 				3FB2C0A030D1000100A7B001 /* AudioVueWidget */,
+				3FB2C0A030D1000100B0B001 /* AudioVueShared */,
 				3F768B5A30BE5D3F00D6170F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -131,6 +137,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				3F768B5B30BE5D3F00D6170F /* AudioVue */,
+				3FB2C0A030D1000100B0B001 /* AudioVueShared */,
 			);
 			name = AudioVue;
 			packageProductDependencies = (
@@ -154,6 +161,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				3FB2C0A030D1000100A7B001 /* AudioVueWidget */,
+				3FB2C0A030D1000100B0B001 /* AudioVueShared */,
 			);
 			name = AudioVueWidgetExtension;
 			packageProductDependencies = (
@@ -410,7 +418,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = AudioVue/AudioVue.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEVELOPMENT_TEAM = 5Q42RLX5JC;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -420,6 +428,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AudioVue uses your local network to find and control your Sonos speakers.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -429,7 +438,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.85;
+				MARKETING_VERSION = 1.0.86;
 				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -449,7 +458,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = AudioVue/AudioVue.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEVELOPMENT_TEAM = 5Q42RLX5JC;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -459,6 +468,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AudioVue uses your local network to find and control your Sonos speakers.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -468,7 +478,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.85;
+				MARKETING_VERSION = 1.0.86;
 				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -486,7 +496,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = AudioVueWidget/AudioVueWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEVELOPMENT_TEAM = 5Q42RLX5JC;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -498,7 +508,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.85;
+				MARKETING_VERSION = 1.0.86;
 				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -514,7 +524,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = AudioVueWidget/AudioVueWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEVELOPMENT_TEAM = 5Q42RLX5JC;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -526,7 +536,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.85;
+				MARKETING_VERSION = 1.0.86;
 				PRODUCT_BUNDLE_IDENTIFIER = my.audiovue.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

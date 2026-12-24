@@ -102,6 +102,8 @@ final class GroupPlayer {
                 }
             }
             errorMessage = nil
+            LiveActivityController.update(group: group, state: state, track: track,
+                                          volume: Int(groupVolume.rounded()), muted: groupMuted)
         } catch {
             errorMessage = error.localizedDescription
         }

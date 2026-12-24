@@ -89,6 +89,7 @@ struct RoomWidget: Widget {
 struct AudioVueWidgetBundle: WidgetBundle {
     var body: some Widget {
         RoomWidget()
+        RoomLiveActivity()
     }
 }
 
