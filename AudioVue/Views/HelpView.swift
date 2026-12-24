@@ -101,6 +101,8 @@ extension HelpSection {
         ]),
 
         HelpSection(title: "Sources", systemImage: "square.grid.2x2", items: [
+            HelpItem(question: "Can a tile open YouTube TV or another app on my Apple TV?",
+                     answer: "Yes, with a one-time shortcut. Apps can't control an Apple TV directly, but Apple's Shortcuts app can.\n\n1. In the **Shortcuts** app, tap **+** and add **Wake Apple TV**, then **Open App on Apple TV**. Choose your Apple TV and the app, such as YouTube TV.\n2. Name the shortcut, for example \"YouTube TV\".\n3. In AudioVue, open **Add Source ▸ Apple TV Shortcut**, type the same name and tap **Add Shortcut Tile**.\n\nTapping the tile switches the soundbar to TV and runs the shortcut. AudioVue briefly opens the Shortcuts app to run it. The shortcut opens the app, but it can't pick a channel inside it, so choose the channel with the Apple TV remote. YouTube TV usually reopens on the channel you watched last."),
             HelpItem(question: "What is a source?",
                      answer: "A tile on a room's screen that starts something playing: the **TV**, a playlist, album or song, a radio station, or **None** to stop the room. Tap **Add Source** to add more."),
             HelpItem(question: "Which links can I paste?",

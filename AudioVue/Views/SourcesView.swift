@@ -10,6 +10,7 @@ struct SourcesView: View {
     @Environment(SonosSystem.self) private var system
     @Environment(SavedSources.self) private var sources
     @Environment(ProStore.self) private var pro
+    @Environment(\.openURL) private var openURL
     let player: GroupPlayer
 
     /// ID of the tile currently being switched to (a speaker ID for TV, a source ID otherwise).
@@ -116,6 +117,8 @@ struct SourcesView: View {
         return Button {
             if isLocked {
                 proPrompt = ProPrompt(reason: lockReason(for: source))
+            } else if source.shortcut != nil {
+                Task { await runShortcut(source) }
             } else {
                 Task { await play(source, replaceQueue: true) }
             }
@@ -161,8 +164,14 @@ struct SourcesView: View {
     /// Long-press menu for a tile that plays.
     @ViewBuilder
     private func playMenu(for source: SavedSource) -> some View {
-        Button { Task { await play(source, replaceQueue: true) } } label: {
-            Label("Play Now", systemImage: "play.fill")
+        if source.shortcut != nil {
+            Button { Task { await runShortcut(source) } } label: {
+                Label("Run Shortcut", systemImage: "appletv")
+            }
+        } else {
+            Button { Task { await play(source, replaceQueue: true) } } label: {
+                Label("Play Now", systemImage: "play.fill")
+            }
         }
         if source.canQueue {
             Button { Task { await play(source, replaceQueue: true, shuffle: true) } } label: {
@@ -238,6 +247,22 @@ struct SourcesView: View {
         tvNote = nil
         defer { loadingID = nil }
         await player.play(source, replaceQueue: replaceQueue, shuffle: shuffle)
+    }
+
+    /// Shortcut tile: switch this room's soundbar to TV (if the tile asks for it and the room
+    /// has one), then run the shortcut in the Shortcuts app, e.g. one that wakes the Apple TV
+    /// and opens YouTube TV.
+    @MainActor
+    private func runShortcut(_ source: SavedSource) async {
+        guard let shortcut = source.shortcut, let url = shortcut.runURL else { return }
+        tvNote = nil
+        if shortcut.switchToTV, !player.track.isTV {
+            let soundbars = system.homeTheaterSpeakers(in: player.group)
+            if let speaker = soundbars.first(where: { $0.id == player.group.coordinator.id }) ?? soundbars.first {
+                await switchToTV(speaker)
+            }
+        }
+        openURL(url)
     }
 
     @MainActor
