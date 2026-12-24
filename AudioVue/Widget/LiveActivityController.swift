@@ -17,7 +17,8 @@ enum LiveActivityController {
             return
         }
 
-        let content = RoomActivityAttributes.ContentState(
+        let content = RoomActivityAttributes.ContentState.make(
+            roomID: roomID,
             title: track.displayTitle,
             subtitle: track.displaySubtitle,
             isTV: track.isTV,

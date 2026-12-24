@@ -189,7 +189,7 @@ final class SonosSystem {
                     $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
                 }
                 lastError = nil
-                WidgetBridge.saveRooms(groups)
+                WidgetBridge.saveRooms(groups, homeTheaterIDs: homeTheaterIDs)
                 for speaker in result.flatMap(\.members) { remember(speaker.host) }
                 detectHomeTheaters(result.flatMap(\.members))
                 loadMissingSpeakerDetails(result.flatMap(\.members))
@@ -228,7 +228,10 @@ final class SonosSystem {
             Task {
                 do {
                     let model = try await SonosDevice(host: speaker.host).modelName()
-                    if SonosDevice.isHomeTheaterModel(model) { homeTheaterIDs.insert(speaker.id) }
+                    if SonosDevice.isHomeTheaterModel(model) {
+                        homeTheaterIDs.insert(speaker.id)
+                        WidgetBridge.saveRooms(groups, homeTheaterIDs: homeTheaterIDs)
+                    }
                 } catch {
                     checkedModels.remove(speaker.id) // retry on next refresh
                 }

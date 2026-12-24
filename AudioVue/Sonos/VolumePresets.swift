@@ -27,6 +27,7 @@ final class VolumePresets {
            let saved = try? JSONDecoder().decode([String: [VolumePreset]].self, from: data) {
             presetsByRoom = saved
         }
+        WidgetBridge.savePresets(presetsByRoom)
     }
 
     func presets(for roomID: String) -> [VolumePreset] {
@@ -83,5 +84,6 @@ final class VolumePresets {
         if let data = try? JSONEncoder().encode(presetsByRoom) {
             UserDefaults.standard.set(data, forKey: storageKey)
         }
+        WidgetBridge.savePresets(presetsByRoom)
     }
 }

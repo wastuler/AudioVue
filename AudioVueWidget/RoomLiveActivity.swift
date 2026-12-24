@@ -51,7 +51,7 @@ private struct LockScreenCard: View {
     let state: RoomActivityAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(attributes.roomName).font(.headline).lineLimit(1)
                 Spacer()
@@ -73,6 +73,41 @@ private struct LockScreenCard: View {
                 VolumeBadge(state: state)
             }
             ActivityControls(roomID: attributes.roomID, state: state)
+            QuickRow(roomID: attributes.roomID, state: state)
+        }
+    }
+}
+
+/// Volume presets (up to three) and a TV button, when the room has them.
+private struct QuickRow: View {
+    let roomID: String
+    let state: RoomActivityAttributes.ContentState
+
+    var body: some View {
+        if !state.presets.isEmpty || state.canSwitchToTV {
+            HStack(spacing: 8) {
+                ForEach(state.presets, id: \.self) { level in
+                    Button(intent: ActivityPresetIntent(roomID: roomID, level: level)) {
+                        Text("\(level)")
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(level == state.volume ? Color.accentColor : .primary)
+                            .frame(maxWidth: .infinity, minHeight: 26)
+                            .background(.quaternary, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Volume \(level)")
+                }
+                if state.canSwitchToTV {
+                    Button(intent: ActivitySwitchToTVIntent(roomID: roomID)) {
+                        Label("TV", systemImage: "tv")
+                            .font(.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 26)
+                            .background(.quaternary, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Switch to TV")
+                }
+            }
         }
     }
 }
@@ -87,7 +122,7 @@ private struct VolumeBadge: View {
     }
 }
 
-/// Mute, volume down, play/pause (not for TV) and volume up, like the Sonos app's card.
+/// Mute, volume down, play/pause (not for TV), volume up and stop.
 private struct ActivityControls: View {
     let roomID: String
     let state: RoomActivityAttributes.ContentState
@@ -105,6 +140,7 @@ private struct ActivityControls: View {
                      label: state.isPlaying ? "Pause" : "Play")
             }
             pill(ActivityVolumeIntent(roomID: roomID, delta: 5), icon: "plus", label: "Volume up")
+            pill(ActivityStopIntent(roomID: roomID), icon: "stop.fill", label: "Stop")
         }
     }
 
@@ -113,7 +149,7 @@ private struct ActivityControls: View {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
-                .frame(maxWidth: .infinity, minHeight: 34)
+                .frame(maxWidth: .infinity, minHeight: 30)
                 .background(.quaternary, in: Capsule())
         }
         .buttonStyle(.plain)

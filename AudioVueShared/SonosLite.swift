@@ -13,12 +13,14 @@ nonisolated struct WidgetRoom: Codable, Hashable, Sendable {
     let name: String        // room name, e.g. "Living Room"
     let host: String        // address of the speaker leading the room's group; commands go here
     var groupName: String?  // e.g. "Living Room + 1" when grouped
+    var isHomeTheater: Bool? // a soundbar or Amp, so it has a TV input
 }
 
 nonisolated enum SharedStore {
     static let appGroup = "group.my.audiovue"
     static let roomsKey = "widget.rooms"
     static let proKey = "widget.isPro"
+    static let presetsKey = "widget.presets"
 
     static var rooms: [WidgetRoom] {
         guard let data = UserDefaults(suiteName: appGroup)?.data(forKey: roomsKey),
@@ -32,6 +34,13 @@ nonisolated enum SharedStore {
 
     static func room(id: String) -> WidgetRoom? {
         rooms.first { $0.id == id }
+    }
+
+    /// The room's saved volume presets (levels 0–100), lowest first.
+    static func presets(for roomID: String) -> [Int] {
+        guard let data = UserDefaults(suiteName: appGroup)?.data(forKey: presetsKey),
+              let all = try? JSONDecoder().decode([String: [Int]].self, from: data) else { return [] }
+        return all[roomID] ?? []
     }
 }
 
@@ -162,6 +171,34 @@ nonisolated struct WidgetSonos: Sendable {
     func toggleMute() async throws {
         let muted = try await isMuted()
         try await call(.groupRendering, "SetGroupMute", [("InstanceID", "0"), ("DesiredMute", muted ? "0" : "1")])
+    }
+
+    /// Sets the whole room's volume (every speaker in its group).
+    func setVolume(_ level: Int) async throws {
+        try await call(.groupRendering, "SnapshotGroupVolume")
+        try await call(.groupRendering, "SetGroupVolume",
+                       [("InstanceID", "0"), ("DesiredVolume", String(min(100, max(0, level))))])
+    }
+
+    /// Stops the room, including the TV input. Sonos refuses Stop while a soundbar plays TV,
+    /// so for TV the room is switched to its own (silent) queue and stopped, like the None tile.
+    func stop(coordinatorID: String) async throws {
+        do {
+            try await call(.avTransport, "Stop")
+        } catch {
+            try await call(.avTransport, "SetAVTransportURI",
+                           [("InstanceID", "0"), ("CurrentURI", "x-rincon-queue:\(coordinatorID)#0"),
+                            ("CurrentURIMetaData", "")])
+            _ = try? await call(.avTransport, "Stop")
+        }
+    }
+
+    /// Switches a soundbar (which must lead its group) to its TV input.
+    func switchToTV(speakerID: String) async throws {
+        try await call(.avTransport, "SetAVTransportURI",
+                       [("InstanceID", "0"), ("CurrentURI", "x-sonos-htastream:\(speakerID):spdif"),
+                        ("CurrentURIMetaData", "")])
+        _ = try? await call(.avTransport, "Play", [("InstanceID", "0"), ("Speed", "1")])
     }
 
     /// Changes the whole room's volume (every speaker in its group) by `delta`.
