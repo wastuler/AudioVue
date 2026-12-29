@@ -11,6 +11,8 @@ struct AboutView: View {
     @State private var proPrompt: ProPrompt?
 
     @State private var copied = false
+    @State private var importing = false
+    @State private var importError: String?
 
     var body: some View {
         NavigationStack {
@@ -104,6 +106,43 @@ struct AboutView: View {
                     Text("iCloud")
                 } footer: {
                     Text("Keeps your Sources tiles the same on every iPhone and iPad signed in to your Apple ID. Volume presets and other settings stay on each device.")
+                }
+
+                Section {
+                    if sources.exportableItems.isEmpty {
+                        Label("Export Sources", systemImage: "square.and.arrow.up")
+                            .foregroundStyle(.secondary)
+                    } else if let export = try? sources.exportFile() {
+                        ShareLink(item: export,
+                                  preview: SharePreview("AudioVue Sources (\(sources.exportableItems.count))",
+                                                        image: Image("AboutIcon"))) {
+                            Label("Export Sources", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    Button {
+                        importing = true
+                    } label: {
+                        Label("Import Sources", systemImage: "square.and.arrow.down")
+                    }
+                } header: {
+                    Text("Share Sources")
+                } footer: {
+                    Text("Export makes an AudioVue Sources file you can send by AirDrop, Messages or Mail. Opening it on another iPhone or iPad adds the tiles to AudioVue there. Sonos Favorites aren't included: they belong to your Sonos system, so add those in the Sonos app.")
+                }
+                .fileImporter(isPresented: $importing, allowedContentTypes: [.audiovueSources, .json]) { result in
+                    guard case .success(let url) = result else { return }
+                    do {
+                        try sources.prepareImport(from: url)
+                        dismiss()   // the confirmation appears on the main screen
+                    } catch {
+                        importError = "That file couldn't be read as AudioVue sources."
+                    }
+                }
+                .alert("Import Failed", isPresented: Binding(get: { importError != nil },
+                                                             set: { if !$0 { importError = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(importError ?? "")
                 }
 
                 Section("Privacy") {

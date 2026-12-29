@@ -19,6 +19,7 @@ struct AudioVueApp: App {
                 .environment(pro)
                 .task { system.start() }
                 .task { await pro.start() }
+                .modifier(SourcesImportModifier())
         }
         .onChange(of: scenePhase) { _, phase in
             // Leaving the app: refresh the widgets so they show what's playing now.

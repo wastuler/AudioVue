@@ -700,6 +700,17 @@ final class SavedSources {
         userChanged()
     }
 
+    /// An .audiovue file waiting for the user to confirm (see SourcesTransfer.swift).
+    var pendingImport: SourcesImportOffer?
+
+    /// Adds tiles from an .audiovue file, then fills in any missing names and artwork.
+    func addImported(_ incoming: [SavedSource]) {
+        let have = Set(items.map(\.id))
+        items.append(contentsOf: incoming.filter { !have.contains($0.id) })
+        userChanged()
+        Task { await loadMissingDetails() }
+    }
+
     /// Remembers the exact station address a tile played (see `SavedSource.playedURI`).
     func rememberPlayedURI(_ uri: String, for id: String) {
         guard let index = items.firstIndex(where: { $0.id == id }), items[index].playedURI != uri else { return }
