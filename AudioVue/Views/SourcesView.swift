@@ -20,6 +20,8 @@ struct SourcesView: View {
     @State private var infoSource: SavedSource?
     /// Tiles (grid) or a compact list; remembered on this device.
     @AppStorage("sourcesAsList") private var asList = false
+    /// Saved sources folded away under their heading; remembered on this device.
+    @AppStorage("savedSourcesCollapsed") private var savedCollapsed = false
 
     /// Three tiles across on iPhone; more, smaller-than-huge tiles on iPad.
     private let columns = [GridItem(.adaptive(minimum: 96, maximum: 170), spacing: 10)]
@@ -43,18 +45,34 @@ struct SourcesView: View {
             }
             .padding(.bottom, 2)
 
-            Group {
-                if asList {
-                    LazyVStack(spacing: 4) {
-                        tiles(tvSpeakers: tvSpeakers, unlocked: unlocked)
-                    }
-                } else {
-                    LazyVGrid(columns: columns, spacing: 14) {
-                        tiles(tvSpeakers: tvSpeakers, unlocked: unlocked)
-                    }
+            // None and TV always show.
+            layout {
+                noneTile
+                ForEach(tvSpeakers) { speaker in
+                    tvTile(for: speaker, showName: tvSpeakers.count > 1)
                 }
             }
-            .environment(\.sourcesAsList, asList)
+
+            savedHeader
+
+            // Saved sources: hidden when folded, except the one that's playing.
+            if savedCollapsed {
+                let playing = sources.items.filter { player.isPlaying($0) }
+                if !playing.isEmpty {
+                    layout {
+                        ForEach(playing) { source in
+                            sourceTile(for: source, isLocked: !unlocked.contains(source.id))
+                        }
+                    }
+                }
+            } else {
+                layout {
+                    ForEach(sources.items) { source in
+                        sourceTile(for: source, isLocked: !unlocked.contains(source.id))
+                    }
+                    addTile
+                }
+            }
 
             if let tvNote {
                 Text(tvNote)
@@ -86,17 +104,47 @@ struct SourcesView: View {
         }
     }
 
-    /// Every tile, in order. Shown in the grid or the list.
+    /// The grid or the list, whichever is chosen.
     @ViewBuilder
-    private func tiles(tvSpeakers: [Speaker], unlocked: Set<String>) -> some View {
-        noneTile
-        ForEach(tvSpeakers) { speaker in
-            tvTile(for: speaker, showName: tvSpeakers.count > 1)
+    private func layout<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Group {
+            if asList {
+                LazyVStack(spacing: 4) { content() }
+            } else {
+                LazyVGrid(columns: columns, spacing: 14) { content() }
+            }
         }
-        ForEach(sources.items) { source in
-            sourceTile(for: source, isLocked: !unlocked.contains(source.id))
+        .environment(\.sourcesAsList, asList)
+    }
+
+    /// "My Sources (12)" with a chevron: folds the saved sources away.
+    private var savedHeader: some View {
+        Button {
+            withAnimation { savedCollapsed.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Text("My Sources")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Text("\(sources.items.count)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(savedCollapsed ? -90 : 0))
+            }
+            .padding(.top, 4)
+            .contentShape(Rectangle())
         }
-        addTile
+        .buttonStyle(.plain)
+        .accessibilityLabel("My Sources, \(sources.items.count)")
+        .accessibilityValue(savedCollapsed ? "Collapsed" : "Expanded")
+        .accessibilityHint(savedCollapsed ? "Shows your saved sources" : "Hides your saved sources")
     }
 
     // MARK: None tile (stop this room)
