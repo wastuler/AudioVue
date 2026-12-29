@@ -69,6 +69,12 @@ struct SourcesView: View {
         .sheet(item: $proPrompt) { prompt in
             ProPaywallView(reason: prompt.reason)
         }
+        .onChange(of: player.mediaURI) { _, uri in
+            // Remember the exact address a station tile played, for its artwork.
+            guard let source = sources.items.first(where: { $0.link?.kind == .station && uri.contains($0.link?.itemID ?? "\u{0}") })
+            else { return }
+            sources.rememberPlayedURI(uri, for: source.id)
+        }
         .sheet(item: $infoSource) { source in
             SourceInfoView(
                 source: source,
@@ -168,7 +174,7 @@ struct SourcesView: View {
                 isLocked: isLocked,
                 badge: source.badge
             ) {
-                AsyncImage(url: source.artworkURL) { phase in
+                AsyncImage(url: source.artworkURL(speakerHost: player.group.coordinator.host)) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
                     } else {

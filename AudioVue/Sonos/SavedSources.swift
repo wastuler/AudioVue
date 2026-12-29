@@ -240,6 +240,13 @@ struct MusicLink: Codable, Hashable {
         return nil
     }
 
+    /// A station's address with the generic account (sn=1), used before the tile has played.
+    var defaultStationURI: String {
+        let format = service.stationFormat
+        let encoded = serviceURI.replacingOccurrences(of: ":", with: "%3a")
+        return "\(format.scheme)\(encoded)?sid=\(service.sonosServiceID)&flags=\(format.flags)&sn=1"
+    }
+
     /// Short description for messages, e.g. "Spotify playlist" or "Apple Music song".
     var summary: String {
         "\(service.displayName) \(kind.displayName)"
@@ -545,6 +552,9 @@ struct SavedSource: Codable, Identifiable, Hashable {
     var stream: StreamLink?
     var title: String?
     var imageURL: URL?
+    /// For stations and channels: the exact address the speaker played (it includes your
+    /// account number), remembered after the first play. Used to ask the speaker for artwork.
+    var playedURI: String?
 
     var id: String {
         if let link { return "\(link.service.rawValue):\(link.serviceURI)" }
@@ -567,6 +577,19 @@ struct SavedSource: Codable, Identifiable, Hashable {
     /// The artwork to show on the tile. Apple's preview images (mzstatic.com) are wide
     /// 1200×630 banners; asking Apple's image server for a 600×600 version returns the
     /// plain square cover instead. Any size name counts, e.g. "1200x630wp.png", "1200x630wp-60.jpg" or "1200x630SC.DN02-60.jpg".
+    /// Artwork for the tile in a room. Stations and channels whose service won't share its
+    /// artwork (SiriusXM's image server refuses outside requests; Pandora links have none)
+    /// ask the room's speaker instead, which serves the station's logo at
+    /// http://<speaker>:1400/getaa?s=1&u=<station address>.
+    func artworkURL(speakerHost host: String?) -> URL? {
+        let usable = artworkURL.flatMap { $0.host?.contains("imgsrv-sxm") == true ? nil : $0 }
+        if let usable { return usable }
+        guard let host, let link, link.kind == .station else { return usable }
+        let uri = playedURI ?? link.defaultStationURI
+        guard let encoded = uri.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return nil }
+        return URL(string: "http://\(host):1400/getaa?s=1&u=\(encoded)")
+    }
+
     var artworkURL: URL? {
         guard let url = imageURL, let host = url.host, host.contains("mzstatic.com") else { return imageURL }
         let last = url.lastPathComponent
@@ -677,6 +700,13 @@ final class SavedSources {
         userChanged()
     }
 
+    /// Remembers the exact station address a tile played (see `SavedSource.playedURI`).
+    func rememberPlayedURI(_ uri: String, for id: String) {
+        guard let index = items.firstIndex(where: { $0.id == id }), items[index].playedURI != uri else { return }
+        items[index].playedURI = uri
+        save()
+    }
+
     func remove(_ source: SavedSource) {
         items.removeAll { $0.id == source.id }
         userChanged()
@@ -726,6 +756,12 @@ final class SavedSources {
         let primary = await serviceDetails(for: link)
         if primary?.title != nil, primary?.image != nil { return primary }
         if link.service == .pandora { return primary }   // its web pages only say "Pandora Music & Radio"
+        if link.service == .siriusXM {
+            // The channel page names the channel, but its artwork address is refused outside
+            // SiriusXM's player, so the tile asks the speaker for artwork instead.
+            guard let page = link.webURL, let preview = await PagePreview.fetch(page) else { return primary }
+            return (preview.title.map(PagePreview.cleanTitle), nil)
+        }
         var page = link.webURL
         if page == nil, link.service == .appleMusic {
             let kind = link.kind == .track ? "song" : link.kind.rawValue
