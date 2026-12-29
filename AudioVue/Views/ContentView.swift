@@ -417,7 +417,8 @@ struct GroupRow: View {
                 }
                 if !serial.isEmpty {
                     Text("·")
-                    Text("SN \(serial)").monospacedDigit()
+                    Text(serial).monospacedDigit()
+                        .accessibilityLabel("Serial number \(serial)")
                 }
             }
             .font(.caption2)
