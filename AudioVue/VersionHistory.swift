@@ -11,6 +11,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.102", notes: "Exporting and importing sources is now part of AudioVue Pro."),
         .init(version: "1.0.101", notes: "Control your Sonos rooms over your home Wi‑Fi: playback, volume and presets, grouping, TV and Stop All Rooms. Add sources from Sonos Favorites or links from Spotify, Apple Music, TIDAL, Deezer, Pandora, SiriusXM and internet radio, shown as tiles or a list you can fold and sort. Includes Home Screen and Lock Screen widgets, a Lock Screen card, source export and import, and AudioVue Pro."),
     ]
 }

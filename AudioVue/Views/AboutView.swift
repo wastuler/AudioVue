@@ -109,7 +109,14 @@ struct AboutView: View {
                 }
 
                 Section {
-                    if sources.exportableItems.isEmpty {
+                    if !pro.isPro {
+                        // Pro feature: Free plays only one source, so a shared set would mostly arrive locked.
+                        Button {
+                            proPrompt = ProPrompt(reason: "Exporting and importing sources is part of AudioVue Pro.")
+                        } label: {
+                            Label("Export Sources", systemImage: "square.and.arrow.up")
+                        }
+                    } else if sources.exportableItems.isEmpty {
                         Label("Export Sources", systemImage: "square.and.arrow.up")
                             .foregroundStyle(.secondary)
                     } else if let export = try? sources.exportFile() {
@@ -120,14 +127,18 @@ struct AboutView: View {
                         }
                     }
                     Button {
-                        importing = true
+                        if pro.isPro {
+                            importing = true
+                        } else {
+                            proPrompt = ProPrompt(reason: "Exporting and importing sources is part of AudioVue Pro.")
+                        }
                     } label: {
                         Label("Import Sources", systemImage: "square.and.arrow.down")
                     }
                 } header: {
                     Text("Share Sources")
                 } footer: {
-                    Text("Export makes an AudioVue Sources file you can send by AirDrop, Messages or Mail. Opening it on another iPhone or iPad adds the tiles to AudioVue there. Sonos Favorites aren't included: they belong to your Sonos system, so add those in the Sonos app.")
+                    Text("AudioVue Pro. Export makes an AudioVue Sources file you can send by AirDrop, Messages or Mail. Opening it on another iPhone or iPad adds the tiles to AudioVue there. Sonos Favorites aren't included: they belong to your Sonos system, so add those in the Sonos app.")
                 }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.audiovueSources, .json]) { result in
                     guard case .success(let url) = result else { return }

@@ -106,12 +106,19 @@ extension SavedSources {
 /// Mail, AirDrop or Files, or picked in About ▸ Import Sources.
 struct SourcesImportModifier: ViewModifier {
     @Environment(SavedSources.self) private var sources
+    @Environment(ProStore.self) private var pro
     @State private var failure: String?
+    @State private var proPrompt: ProPrompt?
 
     func body(content: Content) -> some View {
         content
             .onOpenURL { url in
                 guard url.isFileURL else { return }
+                // Import is part of Pro (Free plays only one source).
+                guard pro.isPro else {
+                    proPrompt = ProPrompt(reason: "Importing sources is part of AudioVue Pro. Unlock Pro, then open the file again.")
+                    return
+                }
                 do {
                     try sources.prepareImport(from: url)
                 } catch {
@@ -130,6 +137,9 @@ struct SourcesImportModifier: ViewModifier {
                 }
             } message: { offer in
                 Text(offer.message)
+            }
+            .sheet(item: $proPrompt) { prompt in
+                ProPaywallView(reason: prompt.reason)
             }
             .alert("Import Failed", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK", role: .cancel) {}
