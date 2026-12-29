@@ -17,6 +17,7 @@ struct SourcesView: View {
     @State private var tvNote: String?
     @State private var showingAddSource = false
     @State private var proPrompt: ProPrompt?
+    @State private var infoSource: SavedSource?
 
     /// Three tiles across on iPhone; more, smaller-than-huge tiles on iPad.
     private let columns = [GridItem(.adaptive(minimum: 96, maximum: 170), spacing: 10)]
@@ -52,6 +53,15 @@ struct SourcesView: View {
         }
         .sheet(item: $proPrompt) { prompt in
             ProPaywallView(reason: prompt.reason)
+        }
+        .sheet(item: $infoSource) { source in
+            SourceInfoView(
+                source: source,
+                playState: player.isPlaying(source) ? (player.state.isPlaying ? "Playing" : "Paused") : nil,
+                isLocked: !pro.unlockedSourceIDs(in: sources.items).contains(source.id)
+            )
+            .environment(sources)
+            .environment(pro)
         }
     }
 
@@ -151,6 +161,9 @@ struct SourcesView: View {
                 lockedMenu(for: source)
             } else {
                 playMenu(for: source)
+            }
+            Button { infoSource = source } label: {
+                Label("Info", systemImage: "info.circle")
             }
             Button(role: .destructive) { sources.remove(source) } label: {
                 Label("Remove Tile", systemImage: "trash")

@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.93", notes: "New Info option when you press and hold a source tile: full name, type, service, where it's saved, what it needs, its link and technical details."),
         .init(version: "1.0.92", notes: "Removed Apple TV Shortcut tiles; they depended on each person's own Shortcuts setup and often played on the phone instead. Apple Music playlist artwork now fills its tile."),
         .init(version: "1.0.91", notes: "Tidier Add Source: Example Links fold into one row, and the Apple TV Shortcut is a single switch that opens its options."),
         .init(version: "1.0.90", notes: "Source tiles show a small star for Sonos Favorites and a URL badge for pasted links."),
