@@ -192,7 +192,9 @@ struct MusicLink: Codable, Hashable {
         if host == "pandora.com" || host.hasSuffix(".pandora.com") {
             guard path.contains("station"),
                   let id = path.last(where: { $0.count >= 6 && $0.allSatisfy(\.isNumber) }) else { return nil }
-            self.init(service: .pandora, kind: .station, itemID: id, originalURL: text)
+            // Keep a clean address: the share link's query is only tracking (utm_…, _branch_…).
+            self.init(service: .pandora, kind: .station, itemID: id,
+                      originalURL: "https://www.pandora.com/station/play/\(id)")
             return
         }
 
