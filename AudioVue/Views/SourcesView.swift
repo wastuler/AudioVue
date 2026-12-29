@@ -113,7 +113,9 @@ struct SourcesView: View {
     // MARK: Music tile
 
     private func sourceTile(for source: SavedSource, isLocked: Bool) -> some View {
-        let isActive = player.isPlaying(source)
+        // A locked tile never shows the green "now playing" outline, even if the room happens to
+        // be playing it (started earlier or from the Sonos app): on a locked tile it looks like a selection.
+        let isActive = !isLocked && player.isPlaying(source)
         return Button {
             if isLocked {
                 proPrompt = ProPrompt(reason: lockReason(for: source))
