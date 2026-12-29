@@ -17,6 +17,8 @@ final class GroupPlayer {
     /// The station or channel's name while the room plays radio (e.g. "Classic Rewind"),
     /// shown above the song. Empty for playlists, albums and TV.
     private(set) var stationName = ""
+    /// The station or channel's own artwork (its logo), from the speaker.
+    private(set) var stationArtURL: URL?
     /// The saved source last started in this room from AudioVue (remembered between launches).
     private(set) var startedSourceID: String?
     private(set) var volumes: [String: Double] = [:]
@@ -92,6 +94,7 @@ final class GroupPlayer {
                 mediaURI = uri
                 let isRadio = !uri.isEmpty && !uri.hasPrefix("x-rincon-queue:") && !uri.hasPrefix("x-sonos-htastream:")
                 stationName = isRadio ? media.title : ""
+                stationArtURL = isRadio ? media.artURL : nil
                 // The room moved off its queue (TV, radio…), so a playlist we started is no longer playing.
                 if !uri.isEmpty, !uri.hasPrefix("x-rincon-queue:"), startedSourceID != nil { rememberStarted(nil) }
             }

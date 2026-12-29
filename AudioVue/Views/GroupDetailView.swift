@@ -149,8 +149,8 @@ struct NowPlayingView: View {
     }
 
     /// Pictures to try, in order: the song's own artwork, then for radio the channel's
-    /// artwork (the playing tile's picture, then the logo the speaker serves for what it's
-    /// playing). SiriusXM's song artwork is refused outside its own player, so it's skipped.
+    /// artwork (the logo the speaker reports for the channel, the playing tile's picture,
+    /// then the logo the speaker serves for what it's playing). SiriusXM's song artwork is refused outside its own player, so it's skipped.
     private var artworkCandidates: [URL] {
         var urls: [URL] = []
         if let art = player.track.artURL, art.host?.contains("imgsrv-sxm") != true { urls.append(art) }
@@ -158,6 +158,7 @@ struct NowPlayingView: View {
         let isRadio = !uri.isEmpty && !uri.hasPrefix("x-rincon-queue:") && !uri.hasPrefix("x-sonos-htastream:")
         guard isRadio else { return urls }
         let host = player.group.coordinator.host
+        if let logo = player.stationArtURL { urls.append(logo) }
         if let tile = sources.items.first(where: { player.isPlaying($0) }),
            let art = tile.artworkURL(speakerHost: host) {
             urls.append(art)

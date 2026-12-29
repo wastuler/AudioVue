@@ -77,12 +77,24 @@ struct SonosDevice {
         try await mediaInfo().uri
     }
 
-    /// What the room is set to play: its address, and the name given with it (for a station
-    /// or channel, its name, e.g. "Classic Rewind").
-    func mediaInfo() async throws -> (uri: String, title: String) {
+    /// What the room is set to play: its address, the name given with it (for a station or
+    /// channel, e.g. "CH 17 - The Coffee House") and its artwork (a channel's logo).
+    func mediaInfo() async throws -> (uri: String, title: String, artURL: URL?) {
         let r = try await soap.call(.avTransport, "GetMediaInfo", ["InstanceID": "0"])
         let meta = XML.leafValues(in: r["CurrentURIMetaData"] ?? "", keepPrefix: true)
-        return (r["CurrentURI"] ?? "", meta["dc:title"] ?? "")
+        return (r["CurrentURI"] ?? "", meta["dc:title"] ?? "", artworkURL(meta["upnp:albumArtURI"]))
+    }
+
+    /// An artwork address from the speaker: relative ones are served by the speaker itself;
+    /// internet ones are switched to https, since iOS blocks plain http pictures
+    /// (SiriusXM sends http://pri.art.prod.streaming.siriusxm.com/…).
+    private func artworkURL(_ raw: String?) -> URL? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if !raw.hasPrefix("http") { return URL(string: "http://\(host):1400\(raw)") }
+        if raw.hasPrefix("http://"), !raw.contains("://\(host)") {
+            return URL(string: "https://" + raw.dropFirst("http://".count))
+        }
+        return URL(string: raw)
     }
 
     func transportState() async throws -> TransportState {
@@ -94,10 +106,7 @@ struct SonosDevice {
         let r = try await soap.call(.avTransport, "GetPositionInfo", ["InstanceID": "0"])
         let meta = XML.leafValues(in: r["TrackMetaData"] ?? "", keepPrefix: true)
 
-        var artURL: URL?
-        if let art = meta["upnp:albumArtURI"], !art.isEmpty {
-            artURL = art.hasPrefix("http") ? URL(string: art) : URL(string: "http://\(host):1400\(art)")
-        }
+        let artURL = artworkURL(meta["upnp:albumArtURI"])
 
         var title = meta["dc:title"] ?? ""
         var artist = meta["dc:creator"] ?? ""

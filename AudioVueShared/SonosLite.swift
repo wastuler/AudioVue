@@ -171,7 +171,13 @@ nonisolated struct WidgetSonos: Sendable {
             info.artist = creator.isEmpty ? stream : creator
         }
         if let art = meta["upnp:albumArtURI"], !art.isEmpty {
-            info.artURL = art.hasPrefix("http") ? URL(string: art) : URL(string: "http://\(host):1400\(art)")
+            if !art.hasPrefix("http") {
+                info.artURL = URL(string: "http://\(host):1400\(art)")
+            } else if art.hasPrefix("http://") {
+                info.artURL = URL(string: "https://" + art.dropFirst("http://".count))   // iOS blocks http pictures
+            } else {
+                info.artURL = URL(string: art)
+            }
         }
 
         if let volume = try? await call(.groupRendering, "GetGroupVolume") {
