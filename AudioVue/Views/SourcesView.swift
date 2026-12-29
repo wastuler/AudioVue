@@ -290,7 +290,7 @@ struct SourcesView: View {
                 Label("Info", systemImage: "info.circle")
             }
             Button(role: .destructive) { sources.remove(source) } label: {
-                Label("Remove Tile", systemImage: "trash")
+                Label("Delete Source", systemImage: "trash")
             }
         }
         .accessibilityLabel(isLocked
