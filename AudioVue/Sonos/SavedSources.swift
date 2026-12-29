@@ -266,11 +266,15 @@ struct MusicLink: Codable, Hashable {
             haystack = (response.url?.absoluteString ?? "") + " " + (String(data: data, encoding: .utf8) ?? "")
         }
         haystack += " " + tracker.addresses.joined(separator: " ")
-        let decoded = haystack.removingPercentEncoding ?? haystack
+        // Pages often write addresses inside JavaScript with escaped slashes
+        // (http:\/\/www.pandora.com\/land\/station\/123…) or percent-encoding.
+        let unescaped = haystack.replacingOccurrences(of: "\\/", with: "/")
+        let decoded = unescaped.removingPercentEncoding ?? unescaped
 
-        // pandora.com/station/play/123…, /land/station/123…, stationId=123…, ST:123…
-        let pattern = #"(?:station/(?:play/)?|stationId=|stationToken=|ST:)([0-9]{6,})"#
-        for candidate in [decoded, haystack] {
+        // pandora.com/station/play/123…, /land/station/123…, stationId=123…, "stationId":"123…", ST:123…
+        // (a station number is 6+ digits a few characters after "station" or "ST:")
+        let pattern = #"(?:[Ss]tation(?:Id|Token)?[^0-9A-Za-z]{1,6}(?:play/)?|ST:)([0-9]{6,})"#
+        for candidate in [decoded, unescaped, haystack] {
             guard let regex = try? NSRegularExpression(pattern: pattern),
                   let match = regex.firstMatch(in: candidate, range: NSRange(candidate.startIndex..., in: candidate)),
                   let idRange = Range(match.range(at: 1), in: candidate) else { continue }
