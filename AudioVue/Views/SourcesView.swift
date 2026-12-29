@@ -134,7 +134,7 @@ struct SourcesView: View {
         } label: {
             SourceTile(
                 title: source.displayTitle,
-                subtitle: isActive ? (player.state.isPlaying ? "Playing" : "Paused") : source.serviceLabel,
+                subtitle: isActive ? "\(player.state.isPlaying ? "Playing" : "Paused") · \(source.serviceLabel)" : source.serviceLabel,
                 isActive: isActive,
                 isLoading: loadingID == source.id,
                 isLocked: isLocked,
