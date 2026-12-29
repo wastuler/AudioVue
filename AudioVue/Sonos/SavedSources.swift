@@ -264,6 +264,10 @@ struct MusicLink: Codable, Hashable {
         return nil
     }
 
+    /// Station names and artwork read from Pandora short-link pages (Pandora's own station
+    /// pages don't carry them), keyed by station number. Used when the tile fills in its details.
+    static var pandoraDetails: [String: (title: String?, image: String?)] = [:]
+
     private static func pandoraStation(from url: URL, userAgent: String) async -> String? {
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
@@ -289,9 +293,24 @@ struct MusicLink: Codable, Hashable {
             guard let regex = try? NSRegularExpression(pattern: pattern),
                   let match = regex.firstMatch(in: candidate, range: NSRange(candidate.startIndex..., in: candidate)),
                   let idRange = Range(match.range(at: 1), in: candidate) else { continue }
-            return "https://www.pandora.com/station/play/\(candidate[idRange])"
+            let id = String(candidate[idRange])
+            // The same page names the station: <meta property="og:title" content="Chill" />
+            pandoraDetails[id] = (metaContent("og:title", in: haystack) ?? metaContent("twitter:title", in: haystack),
+                                  metaContent("og:image", in: haystack) ?? metaContent("twitter:image:src", in: haystack))
+            return "https://www.pandora.com/station/play/\(id)"
         }
         return nil
+    }
+
+    /// The content of a <meta property|name="key" content="…"> tag.
+    private static func metaContent(_ key: String, in html: String) -> String? {
+        let escaped = NSRegularExpression.escapedPattern(for: key)
+        let pattern = #"<meta[^>]+(?:property|name)=["']"# + escaped + #"["'][^>]*content=["']([^"']+)["']"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+              let range = Range(match.range(at: 1), in: html) else { return nil }
+        let value = String(html[range]).trimmingCharacters(in: .whitespaces)
+        return value.isEmpty ? nil : PagePreview.cleanTitle(value)
     }
 
     /// Notes each redirect address and only follows web (http/https) ones.
@@ -606,8 +625,10 @@ final class SavedSources {
         if !items.contains(where: { $0.id == source.id }) {
             items.append(source)
             userChanged()
-            Task { await loadMissingDetails() }
         }
+        // Also for a tile that already exists: pasting a Pandora short link again fills in
+        // the station's name and artwork if the tile doesn't have them yet.
+        Task { await loadMissingDetails() }
         return true
     }
 
@@ -686,6 +707,25 @@ final class SavedSources {
         return (title == nil && image == nil) ? nil : (title, image)
     }
 
+    /// Pandora's artwork address is plain http (which iOS blocks) and small (130×130).
+    /// Tries a bigger https version, then the https version of the original.
+    private static func pandoraArtwork(_ address: String?) async -> URL? {
+        guard let address else { return nil }
+        let secure = address.replacingOccurrences(of: "http://", with: "https://")
+        let bigger = secure.replacingOccurrences(of: "130W_130H", with: "500W_500H")
+        for candidate in [bigger, secure].compactMap(URL.init(string:)) {
+            var request = URLRequest(url: candidate)
+            request.httpMethod = "HEAD"
+            request.timeoutInterval = 6
+            if let (_, response) = try? await URLSession.shared.data(for: request),
+               let http = response as? HTTPURLResponse, http.statusCode == 200,
+               http.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("image") ?? true {
+                return candidate
+            }
+        }
+        return nil
+    }
+
     private static func serviceDetails(for link: MusicLink) async -> (title: String?, image: URL?)? {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -739,7 +779,10 @@ final class SavedSources {
             return nil   // No public TIDAL lookup; fetchDetails reads the TIDAL web page instead.
 
         case .pandora:
-            return nil   // Pandora has no public lookup, and its pages carry no station name.
+            // Pandora has no public lookup and its station pages carry no name, but the short
+            // link the station was added from does (see resolvePandoraShortLink).
+            guard let details = MusicLink.pandoraDetails[link.itemID] else { return nil }
+            return (details.title, await pandoraArtwork(details.image))
         }
     }
 
