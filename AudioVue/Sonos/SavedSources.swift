@@ -438,6 +438,7 @@ struct SavedSource: Codable, Identifiable, Hashable {
         case .playlist: return "\(link.service.displayName) Playlist"
         case .album:    return "\(link.service.displayName) Album"
         case .track:    return "\(link.service.displayName) Song"
+        case .station:  return "\(link.service.displayName) Station"
         }
     }
 
