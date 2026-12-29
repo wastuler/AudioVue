@@ -243,18 +243,54 @@ struct MusicLink: Codable, Hashable {
         return nil
     }
 
-    /// Pandora's app shares short links (pandora.app.link/…). This follows one to the
-    /// pandora.com station address inside it, or returns nil.
+    /// Pandora's app shares short links (pandora.app.link/…). This follows one to the station
+    /// number inside it, or returns nil. The short-link service sends iPhones on to the Pandora
+    /// app (pandora:// addresses a web request can't open), so this asks as a desktop browser,
+    /// records every address it's sent to (stopping at non-web ones), and searches those
+    /// addresses and the final page for the station number.
     static func resolvePandoraShortLink(in text: String) async -> String? {
         guard let range = text.range(of: #"https?://pandora\.app\.link/[A-Za-z0-9_\-]+"#, options: .regularExpression),
               let url = URL(string: String(text[range])) else { return nil }
         var request = URLRequest(url: url)
-        request.timeoutInterval = 8
-        guard let (data, response) = try? await URLSession.shared.data(for: request) else { return nil }
-        let haystack = (response.url?.absoluteString ?? "") + " " + (String(data: data, encoding: .utf8) ?? "")
-        guard let match = haystack.range(of: #"pandora\.com/(land/)?station/(play/)?[0-9]{6,}"#, options: .regularExpression),
-              let id = haystack[match].split(separator: "/").last else { return nil }
-        return "https://www.pandora.com/station/play/\(id)"
+        request.timeoutInterval = 10
+        request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+                         forHTTPHeaderField: "User-Agent")
+        let tracker = RedirectTracker()
+        let session = URLSession(configuration: .ephemeral, delegate: tracker, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+
+        var haystack = ""
+        if let (data, response) = try? await session.data(for: request) {
+            haystack = (response.url?.absoluteString ?? "") + " " + (String(data: data, encoding: .utf8) ?? "")
+        }
+        haystack += " " + tracker.addresses.joined(separator: " ")
+        let decoded = haystack.removingPercentEncoding ?? haystack
+
+        // pandora.com/station/play/123…, /land/station/123…, stationId=123…, ST:123…
+        let pattern = #"(?:station/(?:play/)?|stationId=|stationToken=|ST:)([0-9]{6,})"#
+        for candidate in [decoded, haystack] {
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: candidate, range: NSRange(candidate.startIndex..., in: candidate)),
+                  let idRange = Range(match.range(at: 1), in: candidate) else { continue }
+            return "https://www.pandora.com/station/play/\(candidate[idRange])"
+        }
+        return nil
+    }
+
+    /// Notes each redirect address and only follows web (http/https) ones.
+    // nonisolated: URLSession calls this on its own queue, not the main actor.
+    nonisolated private final class RedirectTracker: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+        private let lock = NSLock()
+        private var seen: [String] = []
+        var addresses: [String] { lock.withLock { seen } }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+            let location = request.url?.absoluteString ?? response.value(forHTTPHeaderField: "Location") ?? ""
+            lock.withLock { seen.append(location) }
+            let scheme = request.url?.scheme?.lowercased()
+            completionHandler(scheme == "http" || scheme == "https" ? request : nil)
+        }
     }
 
     /// Finds the first supported link in arbitrary text (for example a share message that
