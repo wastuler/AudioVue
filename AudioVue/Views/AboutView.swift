@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// About screen: app icon, version/build, developer info and system details.
 struct AboutView: View {
