@@ -10,7 +10,10 @@ struct GroupDetailView: View {
     @Environment(ProStore.self) private var pro
     @State private var showingSpeakerInfo = false
 
-    private var group: ZoneGroup? { system.groups.first { $0.id == coordinatorID } }
+    private var isSample: Bool { SampleRoom.isSample(coordinatorID) }
+    private var group: ZoneGroup? {
+        isSample ? SampleRoom.group : system.groups.first { $0.id == coordinatorID }
+    }
 
     var body: some View {
         Group {
@@ -28,20 +31,22 @@ struct GroupDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button { showingSpeakerInfo = true } label: {
-                    Label("Speaker Info", systemImage: "info.circle")
-                }
-                .disabled(group == nil)
-                Button {
-                    if pro.isPro {
-                        showingGrouping = true
-                    } else {
-                        proPrompt = ProPrompt(reason: "Grouping rooms is part of AudioVue Pro.")
+                if !isSample {
+                    Button { showingSpeakerInfo = true } label: {
+                        Label("Speaker Info", systemImage: "info.circle")
                     }
-                } label: {
-                    Label("Group Rooms", systemImage: "square.stack.3d.up")
+                    .disabled(group == nil)
+                    Button {
+                        if pro.isPro {
+                            showingGrouping = true
+                        } else {
+                            proPrompt = ProPrompt(reason: "Grouping rooms is part of AudioVue Pro.")
+                        }
+                    } label: {
+                        Label("Group Rooms", systemImage: "square.stack.3d.up")
+                    }
+                    .disabled(group == nil)
                 }
-                .disabled(group == nil)
             }
         }
         .sheet(item: $proPrompt) { prompt in
@@ -49,7 +54,7 @@ struct GroupDetailView: View {
         }
         .onAppear {
             // The first room a free user opens becomes their free room.
-            if !pro.isPro, pro.canOpenRoom(coordinatorID, among: system.groups.map(\.id)) {
+            if !isSample, !pro.isPro, pro.canOpenRoom(coordinatorID, among: system.groups.map(\.id)) {
                 pro.useAsFreeRoom(coordinatorID)
             }
         }
@@ -86,6 +91,15 @@ struct NowPlayingView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                if player.isSample {
+                    Label("This is a sample room. Nothing plays, but every control works so you can see how AudioVue looks with your Sonos speakers.",
+                          systemImage: "sparkles")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.1)))
+                }
                 // Card 1: everything that controls what's playing.
                 VStack(spacing: 16) {
                     nowPlayingHeader
@@ -163,7 +177,7 @@ struct NowPlayingView: View {
            let art = tile.artworkURL(speakerHost: host) {
             urls.append(art)
         }
-        if let encoded = uri.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+        if !player.isSample, let encoded = uri.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
            let logo = URL(string: "http://\(host):1400/getaa?s=1&u=\(encoded)") {
             urls.append(logo)
         }

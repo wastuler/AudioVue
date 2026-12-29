@@ -17,7 +17,9 @@ final class SonosSystem {
     /// Speakers with a TV input (soundbars, Amp), detected from their model name.
     private(set) var homeTheaterIDs: Set<String> = []
 
-    func isHomeTheater(_ speaker: Speaker) -> Bool { homeTheaterIDs.contains(speaker.id) }
+    func isHomeTheater(_ speaker: Speaker) -> Bool {
+        homeTheaterIDs.contains(speaker.id) || SampleRoom.isSample(speaker.id)   // the Sample Room has a TV
+    }
 
     /// The home theater speakers in a group, coordinator first.
     func homeTheaterSpeakers(in group: ZoneGroup) -> [Speaker] {

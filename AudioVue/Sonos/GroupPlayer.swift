@@ -31,6 +31,12 @@ final class GroupPlayer {
 
     private var coordinator: SonosDevice { SonosDevice(host: group.coordinator.host) }
 
+    /// The Sample Room: everything below is simulated on the phone, with no network.
+    var isSample: Bool { SampleRoom.isSample(group.coordinator.id) }
+    @ObservationIgnored private var sampleIndex = 0
+    @ObservationIgnored private var sampleLastTick = Date()
+    @ObservationIgnored private var sampleStarted = false
+
     init(group: ZoneGroup) {
         self.group = group
         startedSourceID = UserDefaults.standard.string(forKey: Self.startedKey(group.id))
@@ -45,6 +51,7 @@ final class GroupPlayer {
     /// from the Sonos app. Playlists and albums play through the queue, so they light up
     /// when AudioVue started them and the room is still on its queue.
     func isPlaying(_ source: SavedSource) -> Bool {
+        if isSample { return state != .stopped && !track.isTV && startedSourceID == source.id }
         guard !track.isTV, !mediaURI.isEmpty, state != .stopped else { return false }
         if let favorite = source.favorite, !favorite.isQueueable {
             return Self.sameStream(favorite.uri, mediaURI)
@@ -92,6 +99,7 @@ final class GroupPlayer {
     }
 
     func refresh() async {
+        if isSample { sampleTick(); return }
         let device = coordinator
         do {
             async let newState = device.transportState()
@@ -133,6 +141,16 @@ final class GroupPlayer {
     // MARK: Transport
 
     func togglePlayPause() async {
+        if isSample {
+            if track.isTV {
+                errorMessage = "TV audio can't be paused from Sonos. Pause it on the TV instead."
+            } else {
+                sampleTick()
+                if state == .stopped { sampleLoad(sampleIndex, station: nil) }
+                state = state.isPlaying ? .paused : .playing
+            }
+            return
+        }
         let device = coordinator
         errorMessage = nil
 
@@ -174,6 +192,14 @@ final class GroupPlayer {
     /// The "None" source: stops this room, including the TV input, like Stop All Rooms.
     func stopRoom() async {
         errorMessage = nil
+        if isSample {
+            state = .stopped
+            track = SampleRoom.tracks[sampleIndex]
+            mediaURI = ""
+            stationName = ""
+            rememberStarted(nil)
+            return
+        }
         await perform { try await coordinator.stopIncludingTV(coordinatorID: group.coordinator.id) }
         let message = errorMessage
         await refresh()
@@ -181,11 +207,13 @@ final class GroupPlayer {
     }
 
     func next() async {
+        if isSample { sampleSkip(by: 1); return }
         await perform { try await coordinator.next() }
         await refresh()
     }
 
     func previous() async {
+        if isSample { sampleSkip(by: -1); return }
         await perform { try await coordinator.previous() }
         await refresh()
     }
@@ -195,6 +223,7 @@ final class GroupPlayer {
         let newValue = !shuffle
         shuffle = newValue
         errorMessage = nil
+        if isSample { return }
         do {
             try await coordinator.setShuffle(newValue)
         } catch let error as SonosError where error.upnpCode == "712" {
@@ -211,6 +240,7 @@ final class GroupPlayer {
         let old = repeatMode
         repeatMode = old.next
         errorMessage = nil
+        if isSample { return }
         do {
             try await coordinator.setPlayMode(PlayMode.make(shuffle: shuffle, repeat: repeatMode))
         } catch let error as SonosError where error.upnpCode == "712" {
@@ -224,6 +254,7 @@ final class GroupPlayer {
 
     func seek(to seconds: TimeInterval) async {
         track.position = seconds
+        if isSample { sampleLastTick = .now; return }
         await perform { try await coordinator.seek(to: seconds) }
     }
 
@@ -232,6 +263,16 @@ final class GroupPlayer {
     /// Plays a saved source (share link or Sonos Favorite) in this group now,
     /// or adds it to the end of the queue.
     func play(_ source: SavedSource, replaceQueue: Bool = true, shuffle: Bool = false) async {
+        if isSample {
+            errorMessage = nil
+            guard replaceQueue else { return }
+            self.shuffle = shuffle
+            sampleIndex = shuffle ? Int.random(in: 0..<SampleRoom.tracks.count) : 0
+            sampleLoad(sampleIndex, station: source.canQueue ? nil : source.displayTitle)
+            state = .playing
+            rememberStarted(source.id)
+            return
+        }
         let device = coordinator
         let coordinatorID = group.coordinator.id
         errorMessage = nil
@@ -274,6 +315,7 @@ final class GroupPlayer {
         groupVolume = value
         lastVolumeChange = .now
         groupVolumeTask?.cancel()
+        if isSample { return }
         let device = coordinator
         groupVolumeTask = Task {
             try? await Task.sleep(for: .milliseconds(120))
@@ -286,6 +328,7 @@ final class GroupPlayer {
         volumes[speaker.id] = value
         lastVolumeChange = .now
         volumeTasks[speaker.id]?.cancel()
+        if isSample { groupVolume = value; return }
         volumeTasks[speaker.id] = Task {
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled else { return }
@@ -298,6 +341,7 @@ final class GroupPlayer {
         groupMuted = muted
         for member in group.members { self.muted[member.id] = muted }
         lastVolumeChange = .now
+        if isSample { return }
         let device = coordinator
         await perform { try await device.setGroupMuted(muted) }
     }
@@ -307,7 +351,59 @@ final class GroupPlayer {
         muted[speaker.id] = newValue
         if group.members.count == 1 { groupMuted = newValue }   // keep the Mute chip in step
         lastVolumeChange = .now
+        if isSample { return }
         await perform { try await SonosDevice(host: speaker.host).setMuted(newValue) }
+    }
+
+    // MARK: Sample Room simulation
+
+    /// Called on each refresh (every 2 seconds): starts the sample the first time, then
+    /// moves the song along and goes to the next one at the end.
+    private func sampleTick() {
+        let now = Date()
+        defer { sampleLastTick = now }
+        if !sampleStarted {
+            sampleStarted = true
+            groupVolume = 25
+            volumes[SampleRoom.speakerID] = 25
+            sampleLoad(0, station: nil)
+            state = .playing
+            return
+        }
+        guard state == .playing, !track.isTV else { return }
+        track.position += now.timeIntervalSince(sampleLastTick)
+        if track.duration > 0, track.position >= track.duration {
+            if repeatMode == .one { track.position = 0 } else { sampleSkip(by: 1) }
+        }
+    }
+
+    private func sampleSkip(by step: Int) {
+        guard !track.isTV else { return }
+        let count = SampleRoom.tracks.count
+        sampleIndex = shuffle ? Int.random(in: 0..<count) : (sampleIndex + step + count) % count
+        sampleLoad(sampleIndex, station: stationName.isEmpty ? nil : stationName)
+        if state == .stopped { state = .playing }
+    }
+
+    /// Shows a sample song: as a playlist track, or under a station name for radio.
+    private func sampleLoad(_ index: Int, station: String?) {
+        var song = SampleRoom.tracks[index]
+        song.position = 0
+        if station != nil { song.duration = 0 }    // radio has no song length
+        track = song
+        stationName = station ?? ""
+        stationArtURL = nil
+        mediaURI = station == nil ? "x-rincon-queue:\(SampleRoom.speakerID)#0" : "sample-radio"
+        sampleLastTick = .now
+    }
+
+    /// The Sample Room's TV tile.
+    func sampleSwitchToTV() {
+        track = TrackInfo(uri: "x-sonos-htastream:\(SampleRoom.speakerID):spdif")
+        mediaURI = track.uri
+        stationName = ""
+        state = .playing
+        rememberStarted(nil)
     }
 
     /// Friendly explanation for a music link the speaker wouldn't play.

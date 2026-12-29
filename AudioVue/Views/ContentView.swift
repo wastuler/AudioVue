@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var showingRename = false
     @State private var renameText = ""
     @AppStorage("roomListRefreshInterval") private var refreshInterval: RefreshInterval = .seconds30
+    @AppStorage(SampleRoom.showKey) private var showSampleRoom = false
 
     var body: some View {
         NavigationStack {
@@ -219,6 +220,16 @@ struct ContentView: View {
            }
            .textCase(nil)
           }
+
+          if showSampleRoom {
+            Section {
+                NavigationLink(value: SampleRoom.speakerID) {
+                    GroupRow(group: SampleRoom.group, hasTV: true)
+                }
+            } footer: {
+                Text("A pretend room for trying AudioVue. Turn it off in About.")
+            }
+          }
         }
         .refreshable { await system.refresh() }
         .onAppear {
@@ -316,6 +327,11 @@ struct ContentView: View {
             Button("Add by IP Address") { showingAddHost = true }
                 .buttonStyle(.borderedProminent)
             Button("Retry") { Task { await system.refresh() } }
+            // For people without Sonos speakers (and App Review): a simulated room.
+            NavigationLink(value: SampleRoom.speakerID) {
+                Label("Explore the Sample Room", systemImage: "sparkles")
+            }
+            .padding(.top, 8)
         }
     }
 }

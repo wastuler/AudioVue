@@ -29,7 +29,10 @@ struct SourcesView: View {
 
     var body: some View {
         let tvSpeakers = system.homeTheaterSpeakers(in: player.group)
-        let unlocked = pro.unlockedSourceIDs(in: sources.items)
+        // The Sample Room shows its own sample sources first, and nothing in it is locked.
+        let unlocked = player.isSample
+            ? Set((SampleRoom.sources + sources.items).map(\.id))
+            : pro.unlockedSourceIDs(in: sources.items)
 
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -132,7 +135,7 @@ struct SourcesView: View {
                     Text("My Sources")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                    Text("\(sources.items.count)")
+                    Text("\(sortedItems.count)")
                         .font(.caption.weight(.semibold).monospacedDigit())
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 6)
@@ -143,7 +146,7 @@ struct SourcesView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("My Sources, \(sources.items.count)")
+            .accessibilityLabel("My Sources, \(sortedItems.count)")
             .accessibilityValue(savedCollapsed ? "Collapsed" : "Expanded")
             .accessibilityHint(savedCollapsed ? "Shows your saved sources" : "Hides your saved sources")
 
@@ -172,7 +175,7 @@ struct SourcesView: View {
     /// Saved sources in the chosen order. Only the display changes; the saved order (which
     /// also decides the free tile) stays the order they were added.
     private var sortedItems: [SavedSource] {
-        let items = sources.items
+        let items = player.isSample ? SampleRoom.sources + sources.items : sources.items
         switch sortOrder {
         case .added:
             return items
@@ -264,7 +267,7 @@ struct SourcesView: View {
                 isLocked: isLocked,
                 badge: source.badge
             ) {
-                AsyncImage(url: source.artworkURL(speakerHost: player.group.coordinator.host)) { phase in
+                AsyncImage(url: source.artworkURL(speakerHost: player.isSample ? nil : player.group.coordinator.host)) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
                     } else {
@@ -408,6 +411,7 @@ struct SourcesView: View {
 
     @MainActor
     private func switchToTV(_ speaker: Speaker) async {
+        if player.isSample { player.sampleSwitchToTV(); return }
         loadingID = speaker.id
         defer { loadingID = nil }
         let wasCoordinator = speaker.id == player.group.coordinator.id

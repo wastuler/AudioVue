@@ -13,6 +13,7 @@ struct AboutView: View {
     @State private var copied = false
     @State private var importing = false
     @State private var importError: String?
+    @AppStorage(SampleRoom.showKey) private var showSampleRoom = false
 
     var body: some View {
         NavigationStack {
@@ -154,6 +155,14 @@ struct AboutView: View {
                     Button("OK", role: .cancel) {}
                 } message: {
                     Text(importError ?? "")
+                }
+
+                Section {
+                    Toggle(isOn: $showSampleRoom) {
+                        Label("Show Sample Room", systemImage: "sparkles")
+                    }
+                } footer: {
+                    Text("Adds a pretend room to the room list, so you can try every control without playing anything.")
                 }
 
                 Section("Privacy") {
