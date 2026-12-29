@@ -25,6 +25,9 @@ struct AddSourceView: View {
     @State private var shortcutName = ""
     @State private var shortcutSwitchesTV = true
     @State private var shortcutMessage: String?
+    /// Both start collapsed to keep the list short.
+    @State private var showShortcut = false
+    @State private var showExamples = false
 
     var body: some View {
         NavigationStack {
@@ -143,26 +146,30 @@ struct AddSourceView: View {
 
     private var shortcutSection: some View {
         Section {
-            TextField("Shortcut name, e.g. YouTube TV", text: $shortcutName)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .submitLabel(.done)
-                .onSubmit(addShortcut)
-            Toggle("Switch soundbar to TV", isOn: $shortcutSwitchesTV)
-            Button("Add Shortcut Tile", action: addShortcut)
-                .disabled(shortcutName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            if let shortcutMessage {
-                Text(shortcutMessage).font(.footnote).foregroundStyle(.secondary)
+            Toggle(isOn: $showShortcut.animation()) {
+                Label("Apple TV Shortcut", systemImage: "appletv")
             }
-            if let url = URL(string: "shortcuts://") {
-                Link(destination: url) {
-                    Label("Open the Shortcuts App", systemImage: "arrow.up.right.square")
+            if showShortcut {
+                Text("AudioVue can't control an Apple TV directly, but Apple's Shortcuts app can. In Shortcuts, make a shortcut with **Wake Apple TV** and **Open App on Apple TV** (for example, YouTube TV), then type its exact name here. The tile switches the soundbar to TV and runs the shortcut. You choose the channel with the Apple TV remote.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                TextField("Shortcut name, e.g. YouTube TV", text: $shortcutName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit(addShortcut)
+                Toggle("Switch soundbar to TV", isOn: $shortcutSwitchesTV)
+                Button("Add Shortcut Tile", action: addShortcut)
+                    .disabled(shortcutName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let shortcutMessage {
+                    Text(shortcutMessage).font(.footnote).foregroundStyle(.secondary)
+                }
+                if let url = URL(string: "shortcuts://") {
+                    Link(destination: url) {
+                        Label("Open the Shortcuts App", systemImage: "arrow.up.right.square")
+                    }
                 }
             }
-        } header: {
-            Text("Apple TV Shortcut")
-        } footer: {
-            Text("AudioVue can't control an Apple TV directly, but Apple's Shortcuts app can. In Shortcuts, make a shortcut with **Wake Apple TV** and **Open App on Apple TV** (for example, YouTube TV), then type its exact name here. The tile switches the soundbar to TV and runs the shortcut. You choose the channel with the Apple TV remote.")
         }
     }
 
@@ -180,12 +187,14 @@ struct AddSourceView: View {
 
     private var exampleLinksSection: some View {
         Section {
-            ForEach(ExampleLink.all) { example in
-                Button {
-                    guard let text = example.fillText else { return }
-                    linkText = text
-                    linkFailed = false
-                    linkMessage = "Example ready. Tap Add to make it a tile."
+            DisclosureGroup(isExpanded: $showExamples) {
+                ForEach(ExampleLink.all) { example in
+                    Button {
+                        guard let text = example.fillText else { return }
+                        linkText = text
+                        linkFailed = false
+                        linkMessage = "Example ready. Tap Add to make it a tile."
+                        withAnimation { showExamples = false }
                 } label: {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: example.systemImage)
@@ -215,10 +224,12 @@ struct AddSourceView: View {
                 .disabled(example.fillText == nil)
                 .accessibilityHint(example.fillText == nil ? "Example format" : "Puts this link in the box")
             }
-        } header: {
-            Text("Example Links")
-        } footer: {
             Text("Music services must be added in the Sonos app. Radio and audio links need no account. Amazon Music, Pandora, YouTube Music and SoundCloud work through Sonos Favorites instead.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            } label: {
+                Label("Example Links", systemImage: "lightbulb")
+            }
         }
     }
 

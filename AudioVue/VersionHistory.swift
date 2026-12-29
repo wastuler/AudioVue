@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.91", notes: "Tidier Add Source: Example Links fold into one row, and the Apple TV Shortcut is a single switch that opens its options."),
         .init(version: "1.0.90", notes: "Source tiles show a small star for Sonos Favorites and a URL badge for pasted links."),
         .init(version: "1.0.89", notes: "New installs start with no built-in source tiles. Apple Music stations get a proper label, locked tiles no longer show the now-playing outline, and Apple Music link artwork fills the tile again."),
         .init(version: "1.0.88", notes: "Apple Music station links now work as tiles, including your personal station."),
