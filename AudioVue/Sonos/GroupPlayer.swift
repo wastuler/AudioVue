@@ -63,10 +63,19 @@ final class GroupPlayer {
         return mediaURI.hasPrefix("x-rincon-queue:") && startedSourceID == source.id
     }
 
+    /// True when two station addresses are the same station. Sonos often reports a favorite
+    /// differently from how it's saved: another scheme (a SiriusXM favorite saved as
+    /// x-sonosapi-stream: plays as x-sonosapi-hls:), other letter case in escapes (%3A / %3a)
+    /// and other settings after "?". So compare only the station part.
     private static func sameStream(_ a: String, _ b: String) -> Bool {
         if a == b { return true }
-        let base = { (s: String) in s.split(separator: "?", maxSplits: 1).first.map(String.init) ?? s }
-        return base(a) == base(b)
+        let key = { (s: String) -> String in
+            var s = s.split(separator: "?", maxSplits: 1).first.map(String.init) ?? s
+            if let colon = s.firstIndex(of: ":") { s = String(s[s.index(after: colon)...]) }   // drop the scheme
+            return (s.removingPercentEncoding ?? s).lowercased()
+        }
+        let ka = key(a), kb = key(b)
+        return !ka.isEmpty && ka == kb
     }
 
     private func rememberStarted(_ sourceID: String?) {
