@@ -267,13 +267,18 @@ struct ContentView: View {
                 .foregroundStyle(Color("BrandNavy"))   // logo navy; a light tint in Dark Mode
                 .accessibilityAddTraits(.isHeader)
             if pro.isPro {
-                Label("Pro", systemImage: "star.fill")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(.tint))
-                    .accessibilityLabel("AudioVue Pro")
+                // HStack rather than Label: Label leaves a wide gap between the star and "Pro".
+                HStack(spacing: 3) {
+                    Image(systemName: "star.fill")
+                    Text("Pro")
+                }
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(.tint))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("AudioVue Pro")
             } else {
                 Button {
                     proPrompt = ProPrompt(reason: nil)
