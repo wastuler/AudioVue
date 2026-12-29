@@ -125,7 +125,17 @@ struct NowPlayingView: View {
         HStack(spacing: 14) {
             artwork
             VStack(alignment: .leading, spacing: 3) {
-                Text(showsTrack ? player.track.displayTitle : "Nothing Playing")
+                let station = showsTrack ? player.stationName : ""
+                let songTitle = player.track.title
+                // Radio: the channel's name above the song ("Classic Rewind" over "9 Crimes").
+                // Between songs or on talk shows, the channel's name is the title.
+                if !station.isEmpty, !songTitle.isEmpty, station != songTitle {
+                    Label(station, systemImage: "dot.radiowaves.left.and.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .lineLimit(1)
+                }
+                Text(showsTrack ? (songTitle.isEmpty && !station.isEmpty ? station : player.track.displayTitle) : "Nothing Playing")
                     .font(.headline)
                     .lineLimit(2)
                 Text(showsTrack ? player.track.displaySubtitle : "Choose a source below")

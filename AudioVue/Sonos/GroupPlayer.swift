@@ -14,6 +14,9 @@ final class GroupPlayer {
     private(set) var repeatMode: RepeatMode = .off
     /// The room's current media URI (queue, station or TV), used to highlight the playing source.
     private(set) var mediaURI = ""
+    /// The station or channel's name while the room plays radio (e.g. "Classic Rewind"),
+    /// shown above the song. Empty for playlists, albums and TV.
+    private(set) var stationName = ""
     /// The saved source last started in this room from AudioVue (remembered between launches).
     private(set) var startedSourceID: String?
     private(set) var volumes: [String: Double] = [:]
@@ -84,8 +87,11 @@ final class GroupPlayer {
             async let newTrack = device.trackInfo()
             state = try await newState
             track = try await newTrack
-            if let uri = try? await device.mediaURI() {
+            if let media = try? await device.mediaInfo() {
+                let uri = media.uri
                 mediaURI = uri
+                let isRadio = !uri.isEmpty && !uri.hasPrefix("x-rincon-queue:") && !uri.hasPrefix("x-sonos-htastream:")
+                stationName = isRadio ? media.title : ""
                 // The room moved off its queue (TV, radio…), so a playlist we started is no longer playing.
                 if !uri.isEmpty, !uri.hasPrefix("x-rincon-queue:"), startedSourceID != nil { rememberStarted(nil) }
             }

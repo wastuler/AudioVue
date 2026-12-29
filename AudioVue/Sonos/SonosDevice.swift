@@ -74,8 +74,15 @@ struct SonosDevice {
     /// What the room is set to play: "x-rincon-queue:…" for its queue (playlists,
     /// albums), the station/stream URI for radio, "x-sonos-htastream:…" for TV.
     func mediaURI() async throws -> String {
+        try await mediaInfo().uri
+    }
+
+    /// What the room is set to play: its address, and the name given with it (for a station
+    /// or channel, its name, e.g. "Classic Rewind").
+    func mediaInfo() async throws -> (uri: String, title: String) {
         let r = try await soap.call(.avTransport, "GetMediaInfo", ["InstanceID": "0"])
-        return r["CurrentURI"] ?? ""
+        let meta = XML.leafValues(in: r["CurrentURIMetaData"] ?? "", keepPrefix: true)
+        return (r["CurrentURI"] ?? "", meta["dc:title"] ?? "")
     }
 
     func transportState() async throws -> TransportState {
