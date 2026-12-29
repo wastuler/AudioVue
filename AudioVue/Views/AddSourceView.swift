@@ -239,7 +239,7 @@ struct AddSourceView: View {
                     .buttonBorderShape(.capsule)
                     .disabled(linkText.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Text(linkMessage ?? "In Spotify, Apple Music, TIDAL, Deezer or Pandora, tap Share ▸ Copy Link, then tap Paste and Add. Radio stream links work too.")
+            Text(linkMessage ?? "In Spotify, Apple Music, TIDAL, Deezer, Pandora or SiriusXM, tap Share ▸ Copy Link, then tap Paste and Add. Radio stream links work too.")
                 .font(.caption)
                 .foregroundStyle(linkMessage == nil ? Color.secondary : (linkFailed ? Color.red : Color.green))
         }
@@ -378,6 +378,11 @@ private struct ExampleLink: Identifiable {
                     fillText: nil,
                     systemImage: "music.note.list",
                     note: "Use the full deezer.com link, not a short link"),
+        ExampleLink(service: "SiriusXM channel",
+                    display: "https://www.siriusxm.com/player/channel-linear/entity/…",
+                    fillText: nil,
+                    systemImage: "dot.radiowaves.left.and.right",
+                    note: "Live channels. Needs a SiriusXM subscription in the Sonos app"),
         ExampleLink(service: "Pandora station",
                     display: "https://pandora.app.link/…",
                     fillText: nil,

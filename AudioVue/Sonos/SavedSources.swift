@@ -14,11 +14,12 @@ import Observation
 ///                https://music.apple.com/us/playlist/name/pl.abc…     (playlist)
 /// - TIDAL:       https://tidal.com/browse/{playlist|album|track}/ID   (also listen.tidal.com)
 /// - Deezer:      https://www.deezer.com/us/{playlist|album|track}/ID
+/// - SiriusXM:    https://www.siriusxm.com/player/channel-linear/entity/UUID (channels)
 /// - Pandora:     https://www.pandora.com/station/play/ID (the app's pandora.app.link short
 ///                links are looked up first, in Add Source)
 struct MusicLink: Codable, Hashable {
     enum Service: String, Codable {
-        case spotify, appleMusic, tidal, deezer, pandora
+        case spotify, appleMusic, tidal, deezer, pandora, siriusXM
 
         var displayName: String {
             switch self {
@@ -27,6 +28,7 @@ struct MusicLink: Codable, Hashable {
             case .tidal:      return "TIDAL"
             case .deezer:     return "Deezer"
             case .pandora:    return "Pandora"
+            case .siriusXM:   return "SiriusXM"
             }
         }
 
@@ -38,6 +40,17 @@ struct MusicLink: Codable, Hashable {
             case .tidal:      return "174"
             case .deezer:     return "2"
             case .pandora:    return "236"
+            case .siriusXM:   return "37"
+            }
+        }
+
+        /// How Sonos plays this service's stations and channels (copied from real Sonos
+        /// Favorites): the address scheme, its flags, and the item-ID prefix in the metadata.
+        var stationFormat: (scheme: String, flags: String, itemKey: String) {
+            switch self {
+            case .pandora:  return ("x-sonosapi-radio:", "8296", "100c2068")
+            case .siriusXM: return ("x-sonosapi-stream:", "8292", "10092064")
+            default:        return ("x-sonosapi-radio:", "28780", "100c706c")   // Apple Music
             }
         }
 
@@ -49,6 +62,7 @@ struct MusicLink: Codable, Hashable {
             case .tidal:      return ["44551"]
             case .deezer:     return ["519"]
             case .pandora:    return ["60423"]
+            case .siriusXM:   return ["9479"]
             }
         }
     }
@@ -120,6 +134,8 @@ struct MusicLink: Codable, Hashable {
             return "deezer:\(kind.rawValue):\(itemID)"
         case .pandora:
             return "ST:\(itemID)"
+        case .siriusXM:
+            return "channel-linear:\(itemID)"
         }
     }
 
@@ -131,6 +147,7 @@ struct MusicLink: Codable, Hashable {
         case .tidal:      return URL(string: "https://tidal.com/browse/\(kind.rawValue)/\(itemID)")
         case .deezer:     return URL(string: "https://www.deezer.com/\(kind.rawValue)/\(itemID)")
         case .pandora:    return URL(string: "https://www.pandora.com/station/play/\(itemID)")
+        case .siriusXM:   return URL(string: "https://www.siriusxm.com/player/channel-linear/entity/\(itemID)")
         }
     }
 
@@ -188,6 +205,16 @@ struct MusicLink: Codable, Hashable {
             return
         }
 
+        // SiriusXM: www.siriusxm.com/player/channel-linear/entity/UUID (live channels)
+        if host == "siriusxm.com" || host.hasSuffix(".siriusxm.com") {
+            guard let index = path.firstIndex(of: "channel-linear"),
+                  let id = path[(index + 1)...].first(where: { $0.count >= 32 && $0.contains("-") }),
+                  Self.isSafeID(id) else { return nil }
+            self.init(service: .siriusXM, kind: .station, itemID: id,
+                      originalURL: "https://www.siriusxm.com/player/channel-linear/entity/\(id)")
+            return
+        }
+
         // Pandora: www.pandora.com/station/play/ID or /land/station/ID (stations only)
         if host == "pandora.com" || host.hasSuffix(".pandora.com") {
             guard path.contains("station"),
@@ -232,6 +259,9 @@ struct MusicLink: Codable, Hashable {
         for service in ["music.amazon", "amazon.com/music", "soundcloud.com", "qobuz.com"]
         where lower.contains(service) {
             return "That service can't play from a link. In the Sonos app, add it to Sonos Favorites, then pick it from the Sonos Favorites list above."
+        }
+        if lower.contains("siriusxm.com") {
+            return "Only SiriusXM live channel links work (siriusxm.com/player/channel-linear/…). For shows and episodes, add them to Sonos Favorites in the Sonos app and pick them from the list above."
         }
         if lower.contains("pandora.com") || lower.contains("pandora.app.link") {
             return "Only Pandora station links work. In Pandora, open a station and tap Share ▸ Copy Link. For anything else, add it to Sonos Favorites in the Sonos app and pick it from the list above."
@@ -778,6 +808,9 @@ final class SavedSources {
         case .tidal:
             return nil   // No public TIDAL lookup; fetchDetails reads the TIDAL web page instead.
 
+        case .siriusXM:
+            return nil   // fetchDetails reads the channel's web page instead.
+
         case .pandora:
             // Pandora has no public lookup and its station pages carry no name, but the short
             // link the station was added from does (see resolvePandoraShortLink).
@@ -940,7 +973,7 @@ enum PagePreview {
         var title = raw.replacingOccurrences(of: "\u{200E}", with: "")      // left-to-right marks
             .replacingOccurrences(of: "\u{00A0}", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        for service in ["Apple Music", "TIDAL", "Tidal", "Deezer", "Spotify"] {
+        for service in ["Apple Music", "TIDAL", "Tidal", "Deezer", "Spotify", "SiriusXM", "Pandora"] {
             for joiner in [" on ", " | ", " - ", " – "] where title.hasSuffix(joiner + service) {
                 title = String(title.dropLast((joiner + service).count))
             }

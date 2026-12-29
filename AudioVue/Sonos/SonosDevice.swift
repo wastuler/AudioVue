@@ -243,7 +243,7 @@ struct SonosDevice {
         if replaceQueue { try await playQueue(coordinatorID: coordinatorID, shuffle: shuffle) }
     }
 
-    /// Plays a station (Apple Music or Pandora) directly, the way Sonos plays a station
+    /// Plays a station or channel (Apple Music, Pandora or SiriusXM) directly, the way Sonos plays a station
     /// favorite: `x-sonosapi-radio:<station>?sid=<service>&flags=…&sn=<account>`. Sonos also
     /// wants the account's number (sn) and token, so these are copied from one of your Sonos
     /// Favorites from the same service when there is one, with the generic account as a fallback.
@@ -252,9 +252,7 @@ struct SonosDevice {
         let encoded = link.serviceURI.replacingOccurrences(of: ":", with: "%3a")
         let sid = link.service.sonosServiceID
         let service = link.service.sonosServiceNumbers.first ?? ""
-        let (flags, itemKey): (String, String) = link.service == .pandora
-            ? ("8296", "100c2068")      // Pandora station
-            : ("28780", "100c706c")     // Apple Music station
+        let format = link.service.stationFormat
 
         var accounts: [(sn: String, token: String)] = []
         for favorite in (try? await favorites()) ?? [] where favorite.uri.contains("sid=\(sid)&") {
@@ -269,13 +267,13 @@ struct SonosDevice {
 
         var lastError: Error = SonosError.message("Couldn't play this station.")
         for account in accounts {
-            let uri = "x-sonosapi-radio:\(encoded)?sid=\(sid)&flags=\(flags)&sn=\(account.sn)"
+            let uri = "\(format.scheme)\(encoded)?sid=\(sid)&flags=\(format.flags)&sn=\(account.sn)"
             let didl = """
             <DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" \
             xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" \
             xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" \
             xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/">\
-            <item id="\(itemKey)\(encoded)" parentID="\(itemKey)\(encoded)" restricted="true">\
+            <item id="\(format.itemKey)\(encoded)" parentID="\(format.itemKey)\(encoded)" restricted="true">\
             <dc:title>\(XML.escape(title))</dc:title>\
             <upnp:class>object.item.audioItem.audioBroadcast</upnp:class>\
             <desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">\(account.token)</desc>\
