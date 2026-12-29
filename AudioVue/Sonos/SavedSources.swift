@@ -246,17 +246,28 @@ struct MusicLink: Codable, Hashable {
     }
 
     /// Pandora's app shares short links (pandora.app.link/…). This follows one to the station
-    /// number inside it, or returns nil. The short-link service sends iPhones on to the Pandora
-    /// app (pandora:// addresses a web request can't open), so this asks as a desktop browser,
-    /// records every address it's sent to (stopping at non-web ones), and searches those
-    /// addresses and the final page for the station number.
+    /// number inside it, or returns nil. It records every address it's sent to (stopping at
+    /// non-web ones like pandora://) and searches those and the page for the station number.
     static func resolvePandoraShortLink(in text: String) async -> String? {
         guard let range = text.range(of: #"https?://pandora\.app\.link/[A-Za-z0-9_\-]+"#, options: .regularExpression),
               let url = URL(string: String(text[range])) else { return nil }
+        // Tested: the short-link service only writes the station address into its page for a
+        // plain, non-browser request (it answers browsers and iPhones with a script instead).
+        // The desktop-browser form is a backup in case that changes.
+        let agents = [
+            "curl/8.7.1",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+        ]
+        for agent in agents {
+            if let found = await pandoraStation(from: url, userAgent: agent) { return found }
+        }
+        return nil
+    }
+
+    private static func pandoraStation(from url: URL, userAgent: String) async -> String? {
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
-        request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
-                         forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         let tracker = RedirectTracker()
         let session = URLSession(configuration: .ephemeral, delegate: tracker, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
