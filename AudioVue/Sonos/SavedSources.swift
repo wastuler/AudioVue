@@ -392,46 +392,23 @@ struct SonosFavorite: Codable, Hashable {
     }
 }
 
-// MARK: - Shortcut tiles (e.g. open YouTube TV on the Apple TV)
-
-/// A tile that runs a shortcut from Apple's Shortcuts app by name. Apps can't control an
-/// Apple TV directly, but Shortcuts can (Wake Apple TV, Open App on Apple TV), so the user
-/// makes the shortcut once and AudioVue runs it. Optionally switches the room's soundbar
-/// to its TV input first.
-struct ShortcutLink: Codable, Hashable {
-    var name: String
-    var switchToTV: Bool
-
-    /// shortcuts://run-shortcut?name=…
-    var runURL: URL? {
-        var components = URLComponents()
-        components.scheme = "shortcuts"
-        components.host = "run-shortcut"
-        components.queryItems = [URLQueryItem(name: "name", value: name)]
-        return components.url
-    }
-}
-
 // MARK: - A tile in the Sources grid
 
 struct SavedSource: Codable, Identifiable, Hashable {
     var link: MusicLink?
     var favorite: SonosFavorite?
     var stream: StreamLink?
-    var shortcut: ShortcutLink?
     var title: String?
     var imageURL: URL?
 
     var id: String {
         if let link { return "\(link.service.rawValue):\(link.serviceURI)" }
         if let stream { return "web:\(stream.url)" }
-        if let shortcut { return "shortcut:\(shortcut.name)" }
         return "fav:\(favorite?.uri ?? UUID().uuidString)"
     }
 
     var displayTitle: String {
         if let title, !title.isEmpty { return title }
-        if let shortcut { return shortcut.name }
         if let stream { return stream.hostName }
         guard let link else { return "Sonos Favorite" }
         switch link.kind {
@@ -454,8 +431,12 @@ struct SavedSource: Codable, Identifiable, Hashable {
     }
 
     /// Corner badge on the tile: a star for Sonos Favorites, "URL" for anything pasted as a
-    /// link (music links and radio/audio links). Apple TV shortcuts have none.
+    /// link (music links and radio/audio links).
     enum Badge { case favorite, url }
+
+    /// False for tiles this version can't play, such as Apple TV Shortcut tiles from
+    /// 1.0.84–1.0.91 (that feature was removed). Those are dropped when the list loads.
+    var isPlayable: Bool { link != nil || favorite != nil || stream != nil }
 
     var badge: Badge? {
         if favorite != nil { return .favorite }
@@ -466,7 +447,6 @@ struct SavedSource: Codable, Identifiable, Hashable {
     var serviceLabel: String {
         if let link { return link.service.displayName }
         if stream != nil { return "Web radio" }
-        if shortcut != nil { return "Apple TV Shortcut" }
         return favorite?.serviceName.flatMap { $0.isEmpty ? nil : $0 } ?? "Sonos Favorite"
     }
 
@@ -484,7 +464,6 @@ struct SavedSource: Codable, Identifiable, Hashable {
             }
         }
         if stream != nil { return "antenna.radiowaves.left.and.right" }
-        if shortcut != nil { return "appletv" }
         return favorite?.isQueueable == true ? "music.note.list" : "dot.radiowaves.left.and.right"
     }
 }
@@ -505,7 +484,7 @@ final class SavedSources {
     init() {
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let saved = try? JSONDecoder().decode([SavedSource].self, from: data) {
-            items = saved
+            items = saved.filter(\.isPlayable)
         }
         save()
         startCloudSync()
@@ -533,21 +512,6 @@ final class SavedSources {
             userChanged()
             Task { await loadMissingDetails() }
         }
-        return true
-    }
-
-    /// Adds a tile that runs the named shortcut. Returns false if the name is empty.
-    @discardableResult
-    func addShortcut(named name: String, switchToTV: Bool) -> Bool {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
-        let source = SavedSource(shortcut: ShortcutLink(name: trimmed, switchToTV: switchToTV))
-        if let index = items.firstIndex(where: { $0.id == source.id }) {
-            items[index].shortcut = source.shortcut   // same name: just update the TV setting
-        } else {
-            items.append(source)
-        }
-        userChanged()
         return true
     }
 
@@ -750,7 +714,7 @@ final class SavedSources {
         if remoteModified > localModified,
            let data = cloud.data(forKey: cloudItemsKey),
            let remoteItems = try? JSONDecoder().decode([SavedSource].self, from: data) {
-            items = remoteItems
+            items = remoteItems.filter(\.isPlayable)
             localModified = remoteModified
             save()
             lastSynced = Date()

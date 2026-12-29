@@ -21,12 +21,7 @@ struct AddSourceView: View {
     @State private var linkFailed = false
     @FocusState private var linkFocused: Bool
 
-    // Apple TV shortcut entry
-    @State private var shortcutName = ""
-    @State private var shortcutSwitchesTV = true
-    @State private var shortcutMessage: String?
-    /// Both start collapsed to keep the list short.
-    @State private var showShortcut = false
+    /// Starts collapsed to keep the list short.
     @State private var showExamples = false
 
     var body: some View {
@@ -59,7 +54,6 @@ struct AddSourceView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                if !loading { shortcutSection }
                 if !loading { exampleLinksSection }
             }
             .overlay {
@@ -142,49 +136,6 @@ struct AddSourceView: View {
     // MARK: Example links
 
     /// Kinds of links that work, with an example of each. Tap a real example to put it in the box.
-    // MARK: Apple TV shortcut
-
-    private var shortcutSection: some View {
-        Section {
-            Toggle(isOn: $showShortcut.animation()) {
-                Label("Apple TV Shortcut", systemImage: "appletv")
-            }
-            if showShortcut {
-                Text("AudioVue can't control an Apple TV directly, but Apple's Shortcuts app can. In Shortcuts, make a shortcut with **Wake Apple TV** and **Open App on Apple TV** (for example, YouTube TV), then type its exact name here. The tile switches the soundbar to TV and runs the shortcut. You choose the channel with the Apple TV remote.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                TextField("Shortcut name, e.g. YouTube TV", text: $shortcutName)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .onSubmit(addShortcut)
-                Toggle("Switch soundbar to TV", isOn: $shortcutSwitchesTV)
-                Button("Add Shortcut Tile", action: addShortcut)
-                    .disabled(shortcutName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                if let shortcutMessage {
-                    Text(shortcutMessage).font(.footnote).foregroundStyle(.secondary)
-                }
-                if let url = URL(string: "shortcuts://") {
-                    Link(destination: url) {
-                        Label("Open the Shortcuts App", systemImage: "arrow.up.right.square")
-                    }
-                }
-            }
-        }
-    }
-
-    private func addShortcut() {
-        let name = shortcutName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        if !sources.items.contains(where: { $0.shortcut?.name == name }), let reason = tileLimitReason() {
-            proPrompt = ProPrompt(reason: reason)
-            return
-        }
-        sources.addShortcut(named: name, switchToTV: shortcutSwitchesTV)
-        shortcutMessage = "Added. Tap the \"\(name)\" tile under Sources to run it."
-        shortcutName = ""
-    }
-
     private var exampleLinksSection: some View {
         Section {
             DisclosureGroup(isExpanded: $showExamples) {
