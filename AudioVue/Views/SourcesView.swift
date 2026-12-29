@@ -131,7 +131,7 @@ struct SourcesView: View {
                 isActive: isActive,
                 isLoading: loadingID == source.id,
                 isLocked: isLocked,
-                badge: source.badgeSymbol
+                badge: source.badge
             ) {
                 AsyncImage(url: source.artworkURL) { phase in
                     if let image = phase.image {
@@ -300,8 +300,8 @@ private struct SourceTile<Artwork: View>: View {
     let isLoading: Bool
     /// Grayed out with a lock: needs Pro (see `ProStore.unlockedSourceIDs`).
     var isLocked = false
-    /// Small corner icon telling where the tile comes from (star = Sonos Favorite, link = pasted link).
-    var badge: String? = nil
+    /// Small corner badge telling where the tile comes from (star = Sonos Favorite, URL = pasted link).
+    var badge: SavedSource.Badge? = nil
     @ViewBuilder let artwork: () -> Artwork
 
     var body: some View {
@@ -344,14 +344,27 @@ private struct SourceTile<Artwork: View>: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    if let badge {
-                        Image(systemName: badge)
+                    switch badge {
+                    case .favorite:
+                        Image(systemName: "star.fill")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.yellow)
                             .frame(width: 22, height: 22)
                             .background(Circle().fill(Color.black.opacity(0.55)))
                             .padding(6)
                             .accessibilityHidden(true)
+                    case .url:
+                        Text("URL")
+                            .font(.system(size: 10, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .frame(height: 18)
+                            .background(Capsule().fill(Color.blue.opacity(0.85)))
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1))
+                            .padding(6)
+                            .accessibilityHidden(true)
+                    case nil:
+                        EmptyView()
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10))

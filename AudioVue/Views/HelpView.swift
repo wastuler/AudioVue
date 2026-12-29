@@ -118,7 +118,7 @@ extension HelpSection {
             HelpItem(question: "Which services only work through Sonos Favorites?",
                      answer: "Amazon Music, Pandora, YouTube Music, SoundCloud, Qobuz, and most others. Save the station, playlist or album as a Sonos Favorite in the Sonos app, then add it in AudioVue."),
             HelpItem(question: "What do the small icons on the tiles mean?",
-                     answer: "A **star** means the tile is one of your **Sonos Favorites**, saved in the Sonos app and shared by everyone in your home. A **link** means it was added from a pasted link, such as a Spotify or Apple Music playlist or a radio stream, and is saved only in AudioVue."),
+                     answer: "A **star** means the tile is one of your **Sonos Favorites**, saved in the Sonos app and shared by everyone in your home. A blue **URL** badge means it was added from a pasted link, such as a Spotify or Apple Music playlist or a radio stream, and is saved only in AudioVue."),
             HelpItem(question: "How do I delete a source tile?",
                      answer: "1. Open any room and scroll to **Sources**.\n2. Press and hold the tile you want to delete.\n3. Tap **Remove Tile** (in red) at the bottom of the menu.\n\nThe tile is removed from every room, and from your other devices if iCloud sync is on. For a Sonos Favorite tile, you can also open **Add Source** and tap its green check to remove it. Removing a tile doesn't delete the playlist or the Sonos Favorite itself. The **TV** and **None** tiles can't be removed."),
             HelpItem(question: "What else can I do with a tile?",
