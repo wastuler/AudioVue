@@ -12,6 +12,15 @@ enum SampleRoom {
 
     static func isSample(_ id: String) -> Bool { id == speakerID }
 
+    /// Typing this in Add Speaker by IP opens the Sample Room instead (127.0.0.1 is the
+    /// phone itself, so it can never be a Sonos speaker). "sample" works too.
+    static let address = "127.0.0.1"
+
+    static func isSampleAddress(_ text: String) -> Bool {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return value == address || value == "sample" || value == "localhost"
+    }
+
     /// Made-up songs the sample "plays" in order.
     static let tracks: [TrackInfo] = [
         TrackInfo(title: "Morning Light", artist: "The Sample Band", album: "First Day", duration: 214),

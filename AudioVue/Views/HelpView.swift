@@ -91,7 +91,7 @@ extension HelpSection {
 
         HelpSection(title: "Getting Started", systemImage: "play.circle", items: [
             HelpItem(question: "Can I try AudioVue without Sonos speakers?",
-                     answer: "Yes. Open the **Sample Room**: tap **Explore the Sample Room** on the \"Looking for Sonos…\" screen, or turn on **About ▸ Show Sample Room** to add it to your room list. It's a pretend room with a TV, sample sources and songs. Nothing plays, but play, skip, volume, presets, mute, shuffle, repeat, None and TV all work, so you can see how AudioVue looks with real speakers."),
+                     answer: "Yes. Open the **Sample Room**: tap **Explore the Sample Room** on the \"Looking for Sonos…\" screen, or in **Add Speaker by IP** tap **Use the Sample Room** (or enter 127.0.0.1), or turn on **About ▸ Show Sample Room** to add it to your room list. It's a pretend room with a TV, sample sources and songs. Nothing plays, but play, skip, volume, presets, mute, shuffle, repeat, None and TV all work, so you can see how AudioVue looks with real speakers."),
             HelpItem(question: "What do I need to use AudioVue?",
                      answer: "Sonos speakers set up in the Sonos app, and your iPhone on the **same Wi‑Fi network** as the speakers. AudioVue finds them automatically. No Sonos account or sign-in is needed."),
             HelpItem(question: "Why does AudioVue ask for Local Network access?",

@@ -16,9 +16,11 @@ struct ContentView: View {
     @State private var renameText = ""
     @AppStorage("roomListRefreshInterval") private var refreshInterval: RefreshInterval = .seconds30
     @AppStorage(SampleRoom.showKey) private var showSampleRoom = false
+    /// Room screens pushed on the stack (by coordinator ID), so the Sample Room can be opened directly.
+    @State private var path: [String] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if system.groups.isEmpty {
                     emptyState
@@ -92,13 +94,21 @@ struct ContentView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("Add") {
-                    let host = hostText
+                    let host = hostText.trimmingCharacters(in: .whitespacesAndNewlines)
                     hostText = ""
-                    Task { await system.addManualHost(host) }
+                    if SampleRoom.isSampleAddress(host) {
+                        openSampleRoom()
+                    } else {
+                        Task { await system.addManualHost(host) }
+                    }
+                }
+                Button("Use the Sample Room") {
+                    hostText = ""
+                    openSampleRoom()
                 }
                 Button("Cancel", role: .cancel) { hostText = "" }
             } message: {
-                Text("Any one speaker is enough — the rest of the system is found from it.")
+                Text("Any one speaker is enough — the rest of the system is found from it. No Sonos speakers? Use the Sample Room, or enter \(SampleRoom.address).")
             }
         }
         .task {
@@ -116,6 +126,12 @@ struct ContentView: View {
                 system.stopAutoRefresh()
             }
         }
+    }
+
+    /// Shows the Sample Room in the room list and opens it.
+    private func openSampleRoom() {
+        showSampleRoom = true
+        path = [SampleRoom.speakerID]
     }
 
     /// Your own name for the system if you set one.
