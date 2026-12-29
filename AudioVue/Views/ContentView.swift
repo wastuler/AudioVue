@@ -240,7 +240,21 @@ struct ContentView: View {
           if showSampleRoom {
             Section {
                 NavigationLink(value: SampleRoom.speakerID) {
-                    GroupRow(group: SampleRoom.group, hasTV: true)
+                    // Lighter and grey, so it reads as a demo rather than one of your rooms.
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Sample Room")
+                                .font(.body)
+                                .foregroundStyle(.secondary)
+                            Text("Try AudioVue without speakers")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .padding(.vertical, 4)
                 }
             } footer: {
                 Text("A pretend room for trying AudioVue. Turn it off in About.")
