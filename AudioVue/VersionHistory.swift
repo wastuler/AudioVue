@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.100", notes: "Code cleanup: removed the unused Sonos account sign-in and other unused code. Privacy details updated."),
         .init(version: "1.0.99", notes: "Saved sources sit under a My Sources heading you can fold away and sort (date added, newest, name or service), below None and TV. SiriusXM shows its channel logo and song artwork in Now Playing."),
         .init(version: "1.0.98", notes: "Export and import sources (About ▸ Share Sources) to send them to someone else as an AudioVue Sources file. SiriusXM songs now show their title, artist and album, under the channel's name, with the channel's artwork when a song has none."),
         .init(version: "1.0.97", notes: "SiriusXM live channel links now work as tiles. Station and channel tiles without artwork get their logo from your speaker."),

@@ -5,11 +5,9 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingAddHost = false
     @State private var hostText = ""
-    @Environment(SonosAccount.self) private var account
     @Environment(SavedSources.self) private var sources
     @Environment(ProStore.self) private var pro
     @State private var proPrompt: ProPrompt?
-    @State private var showingAccount = false
     @State private var showingAbout = false
     @State private var listError: String?
     @State private var stoppingAll = false
@@ -43,12 +41,6 @@ struct ContentView: View {
                     Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
                 }
                 ToolbarItemGroup(placement: .topBarLeading) {
-                    if AppInfo.sonosAccountEnabled {
-                        Button { showingAccount = true } label: {
-                            Label("Sonos Account",
-                                  systemImage: account.isSignedIn ? "person.crop.circle.fill" : "person.crop.circle")
-                        }
-                    }
                     Button { showingAbout = true } label: {
                         Label("About", systemImage: "info.circle")
                     }
@@ -82,12 +74,7 @@ struct ContentView: View {
             .sheet(isPresented: $showingAbout) {
                 AboutView()
                     .environment(system)
-                    .environment(account)
                     .environment(sources)
-            }
-            .sheet(isPresented: $showingAccount) {
-                AccountView()
-                    .environment(account)
             }
             .alert("Name Your Sonos System", isPresented: $showingRename) {
                 TextField("My Sonos System", text: $renameText)
@@ -130,12 +117,9 @@ struct ContentView: View {
         }
     }
 
-    /// Your own name for the system if you set one, otherwise the household name from
-    /// your Sonos account (when sign-in is enabled and Sonos provides one).
+    /// Your own name for the system if you set one.
     private var systemName: String {
-        if let custom = system.customSystemName { return custom }
-        if AppInfo.sonosAccountEnabled, let name = account.households.first?.name, !name.isEmpty { return name }
-        return "My Sonos System"
+        system.customSystemName ?? "My Sonos System"
     }
 
     @MainActor

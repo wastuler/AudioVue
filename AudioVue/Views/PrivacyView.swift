@@ -23,7 +23,7 @@ struct PrivacyView: View {
 
             section("What's saved on this device",
                     icon: "iphone",
-                    text: "Your settings are kept only on this device: speaker addresses you add by hand, your Sources tiles, volume presets, your system name and your refresh interval.\(AppInfo.sonosAccountEnabled ? " If you sign in to a Sonos account, your sign-in tokens are kept in the iOS Keychain." : "") Deleting the app removes all of it.")
+                    text: "Your settings are kept only on this device: speaker addresses you add by hand, your Sources tiles, volume presets, your system name and your refresh interval. The Home Screen widget and Lock Screen card read your room list, volume presets and whether Pro is unlocked from a shared space on this device. Deleting the app removes all of it.")
 
             section("iCloud sync",
                     icon: "icloud",
@@ -31,13 +31,7 @@ struct PrivacyView: View {
 
             section("When the app uses the internet",
                     icon: "globe",
-                    text: "To show names and artwork for the sources you add, the app may contact Spotify (oEmbed), Apple (iTunes Lookup and public Apple Music pages) and Deezer (public API) for links from those services, public web pages for TIDAL links and radio stations, and radio stream addresses you add. Only the link or address you added is sent. Artwork for what's playing is loaded from your speakers or the music service. These requests contain no personal information from \(AppInfo.appName).")
-
-            if AppInfo.sonosAccountEnabled {
-                section("Sonos account (optional)",
-                        icon: "person.crop.circle",
-                        text: "Signing in to a Sonos account is optional. You sign in on Sonos's own secure page, and \(AppInfo.appName) never sees your password. Information you share with Sonos, and music services you use through your speakers, are covered by their own privacy policies.")
-            }
+                    text: "To show names and artwork for the sources you add, the app may contact Spotify (oEmbed), Apple (iTunes Lookup and public Apple Music pages) and Deezer (public API) for links from those services, public web pages for TIDAL, SiriusXM and Pandora links and for radio stations, and radio stream addresses you add. Only the link or address you added is sent. Artwork for what's playing is loaded from your speakers or the music service. These requests contain no personal information from \(AppInfo.appName).")
 
             section("Purchases",
                     icon: "creditcard",

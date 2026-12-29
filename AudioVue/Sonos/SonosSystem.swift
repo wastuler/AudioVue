@@ -85,10 +85,6 @@ final class SonosSystem {
         nowPlaying = tracks
     }
 
-    func setPlaybackState(_ state: TransportState, for groupID: String) {
-        playbackStates[groupID] = state
-    }
-
     // MARK: Stop all
 
     /// Stops every room, including rooms playing the TV. Returns the names of rooms that

@@ -73,10 +73,6 @@ struct SonosDevice {
 
     /// What the room is set to play: "x-rincon-queue:…" for its queue (playlists,
     /// albums), the station/stream URI for radio, "x-sonos-htastream:…" for TV.
-    func mediaURI() async throws -> String {
-        try await mediaInfo().uri
-    }
-
     /// What the room is set to play: its address, the name given with it (for a station or
     /// channel, e.g. "CH 17 - The Coffee House") and its artwork (a channel's logo).
     func mediaInfo() async throws -> (uri: String, title: String, artURL: URL?) {

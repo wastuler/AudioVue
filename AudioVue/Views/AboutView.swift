@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 /// About screen: app icon, version/build, developer info and system details.
 struct AboutView: View {
     @Environment(SonosSystem.self) private var system
-    @Environment(SonosAccount.self) private var account
     @Environment(SavedSources.self) private var sources
     @Environment(ProStore.self) private var pro
     @Environment(\.dismiss) private var dismiss
@@ -160,9 +159,6 @@ struct AboutView: View {
                     LabeledContent("Device", value: UIDevice.current.model)
                     LabeledContent("Rooms Found", value: "\(system.groups.count)")
                     LabeledContent("Speakers Found", value: "\(system.allSpeakers.count)")
-                    if AppInfo.sonosAccountEnabled {
-                        LabeledContent("Sonos Account", value: account.isSignedIn ? "Signed in" : "Not signed in")
-                    }
                 }
 
                 Section {
@@ -272,16 +268,11 @@ struct AboutView: View {
             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
     }
 
-    private var accountLine: String {
-        guard AppInfo.sonosAccountEnabled else { return "" }
-        return "\nSonos account: \(account.isSignedIn ? "signed in" : "not signed in")"
-    }
-
     private var diagnostics: String {
         """
         \(AppInfo.appName) \(AppInfo.version) (build \(AppInfo.build))
         iOS \(UIDevice.current.systemVersion) · \(UIDevice.current.model)
-        Rooms: \(system.groups.count) · Speakers: \(system.allSpeakers.count)\(accountLine)
+        Rooms: \(system.groups.count) · Speakers: \(system.allSpeakers.count)
         """
     }
 }
