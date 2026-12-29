@@ -138,8 +138,7 @@ struct SourcesView: View {
                 isActive: isActive,
                 isLoading: loadingID == source.id,
                 isLocked: isLocked,
-                badge: source.badge,
-                serviceTag: source.serviceTag
+                badge: source.badge
             ) {
                 AsyncImage(url: source.artworkURL) { phase in
                     if let image = phase.image {
@@ -291,8 +290,6 @@ private struct SourceTile<Artwork: View>: View {
     var isLocked = false
     /// Small corner badge telling where the tile comes from (star = Sonos Favorite, URL = pasted link).
     var badge: SavedSource.Badge? = nil
-    /// Service name shown in the lower-left corner (text, not the service's logo).
-    var serviceTag: String? = nil
     @ViewBuilder let artwork: () -> Artwork
 
     var body: some View {
@@ -332,21 +329,6 @@ private struct SourceTile<Artwork: View>: View {
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(.white, .green)
                             .padding(6)
-                    }
-                }
-                .overlay(alignment: .bottomLeading) {
-                    if let serviceTag, !isLocked {
-                        Text(serviceTag)
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .padding(.horizontal, 6)
-                            .frame(height: 18)
-                            .background(Capsule().fill(Color.black.opacity(0.6)))
-                            .padding(6)
-                            .padding(.trailing, 34)   // leave room for the badge on the right
-                            .accessibilityHidden(true)
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {

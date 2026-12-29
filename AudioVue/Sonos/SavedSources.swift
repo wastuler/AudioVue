@@ -559,14 +559,6 @@ struct SavedSource: Codable, Identifiable, Hashable {
         return nil
     }
 
-    /// Short service name for the tile's lower-left tag: "Spotify", "Pandora", "Radio"…
-    var serviceTag: String? {
-        if let link { return link.service.displayName }
-        if stream != nil { return "Radio" }
-        if let name = favorite?.serviceName, !name.isEmpty { return name }
-        return nil
-    }
-
     var serviceLabel: String {
         if let link { return link.service.displayName }
         if stream != nil { return "Web radio" }

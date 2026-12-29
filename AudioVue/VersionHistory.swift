@@ -10,7 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
-        .init(version: "1.0.95", notes: "Tiles show their service in a small tag in the lower-left corner, and a playing tile keeps its service name, e.g. \"Playing · Pandora\"."),
+        .init(version: "1.0.95", notes: "A playing tile keeps its service name, e.g. \"Playing · Pandora\"."),
         .init(version: "1.0.94", notes: "Pandora station links (including the app's pandora.app.link share links) now work as tiles, named with the station's name and artwork."),
         .init(version: "1.0.93", notes: "New Info option when you press and hold a source tile: full name, type, service, where it's saved, what it needs, its link and technical details."),
         .init(version: "1.0.92", notes: "Removed Apple TV Shortcut tiles; they depended on each person's own Shortcuts setup and often played on the phone instead. Apple Music playlist artwork now fills its tile."),
