@@ -115,6 +115,8 @@ extension HelpSection {
                      answer: "Sonos can't play YouTube videos, and YouTube Music has no link that Sonos accepts. For YouTube Music, add the playlist to **Sonos Favorites** in the Sonos app, then add it in AudioVue from the Sonos Favorites list."),
             HelpItem(question: "Which services only work through Sonos Favorites?",
                      answer: "Amazon Music, YouTube Music, SoundCloud, Qobuz, and most others (Pandora stations can also be pasted as links). Save the station, playlist or album as a Sonos Favorite in the Sonos app, then add it in AudioVue."),
+            HelpItem(question: "Can I see my sources as a list?",
+                     answer: "Yes. Use the switch next to **Sources** on a room's screen: the grid icon shows tiles, the list icon shows a compact list with small artwork. Everything works the same either way, including press and hold for Info, Shuffle and Remove. AudioVue remembers your choice."),
             HelpItem(question: "How do I see details about a tile?",
                      answer: "Press and hold the tile and tap **Info**. You'll see its full name, what kind of source it is, which service plays it, where it's saved, what it needs to play, and its link, which you can open or copy. **Technical Details** shows the exact address AudioVue sends to your speakers, which helps when something won't play."),
             HelpItem(question: "What do the small icons on the tiles mean?",

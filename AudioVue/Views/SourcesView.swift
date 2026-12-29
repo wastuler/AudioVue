@@ -18,6 +18,8 @@ struct SourcesView: View {
     @State private var showingAddSource = false
     @State private var proPrompt: ProPrompt?
     @State private var infoSource: SavedSource?
+    /// Tiles (grid) or a compact list; remembered on this device.
+    @AppStorage("sourcesAsList") private var asList = false
 
     /// Three tiles across on iPhone; more, smaller-than-huge tiles on iPad.
     private let columns = [GridItem(.adaptive(minimum: 96, maximum: 170), spacing: 10)]
@@ -27,19 +29,32 @@ struct SourcesView: View {
         let unlocked = pro.unlockedSourceIDs(in: sources.items)
 
         VStack(alignment: .leading, spacing: 12) {
-            Text("Sources").font(.headline)
-                .padding(.bottom, 2)
-
-            LazyVGrid(columns: columns, spacing: 14) {
-                noneTile
-                ForEach(tvSpeakers) { speaker in
-                    tvTile(for: speaker, showName: tvSpeakers.count > 1)
+            HStack {
+                Text("Sources").font(.headline)
+                Spacer()
+                Picker("Layout", selection: $asList.animation()) {
+                    Image(systemName: "square.grid.2x2").tag(false)
+                        .accessibilityLabel("Tiles")
+                    Image(systemName: "list.bullet").tag(true)
+                        .accessibilityLabel("List")
                 }
-                ForEach(sources.items) { source in
-                    sourceTile(for: source, isLocked: !unlocked.contains(source.id))
-                }
-                addTile
+                .pickerStyle(.segmented)
+                .fixedSize()
             }
+            .padding(.bottom, 2)
+
+            Group {
+                if asList {
+                    LazyVStack(spacing: 4) {
+                        tiles(tvSpeakers: tvSpeakers, unlocked: unlocked)
+                    }
+                } else {
+                    LazyVGrid(columns: columns, spacing: 14) {
+                        tiles(tvSpeakers: tvSpeakers, unlocked: unlocked)
+                    }
+                }
+            }
+            .environment(\.sourcesAsList, asList)
 
             if let tvNote {
                 Text(tvNote)
@@ -63,6 +78,19 @@ struct SourcesView: View {
             .environment(sources)
             .environment(pro)
         }
+    }
+
+    /// Every tile, in order. Shown in the grid or the list.
+    @ViewBuilder
+    private func tiles(tvSpeakers: [Speaker], unlocked: Set<String>) -> some View {
+        noneTile
+        ForEach(tvSpeakers) { speaker in
+            tvTile(for: speaker, showName: tvSpeakers.count > 1)
+        }
+        ForEach(sources.items) { source in
+            sourceTile(for: source, isLocked: !unlocked.contains(source.id))
+        }
+        addTile
     }
 
     // MARK: None tile (stop this room)
@@ -226,20 +254,38 @@ struct SourcesView: View {
         Button {
             showingAddSource = true
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6]))
-                        .foregroundStyle(.tertiary)
-                    Image(systemName: "plus")
-                        .font(.title)
-                        .foregroundStyle(.tint)
+            if asList {
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5]))
+                            .foregroundStyle(.tertiary)
+                        Image(systemName: "plus").font(.title3).foregroundStyle(.tint)
+                    }
+                    .frame(width: 52, height: 52)
+                    Text("Add Source")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Spacer()
                 }
-                .aspectRatio(1, contentMode: .fit)
-                Text("Add Source")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                Text(" ").font(.caption) // keeps rows aligned with tiles that have a subtitle
+                .padding(8)
+                .contentShape(Rectangle())
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10)
+                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6]))
+                            .foregroundStyle(.tertiary)
+                        Image(systemName: "plus")
+                            .font(.title)
+                            .foregroundStyle(.tint)
+                    }
+                    .aspectRatio(1, contentMode: .fit)
+                    Text("Add Source")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Text(" ").font(.caption) // keeps rows aligned with tiles that have a subtitle
+                }
             }
         }
         .buttonStyle(.plain)
@@ -291,8 +337,85 @@ private struct SourceTile<Artwork: View>: View {
     /// Small corner badge telling where the tile comes from (star = Sonos Favorite, URL = pasted link).
     var badge: SavedSource.Badge? = nil
     @ViewBuilder let artwork: () -> Artwork
+    @Environment(\.sourcesAsList) private var asRow
 
     var body: some View {
+        if asRow { row } else { tile }
+    }
+
+    /// List layout: small artwork, title and service, badge and state on the right.
+    private var row: some View {
+        HStack(spacing: 12) {
+            Color.clear
+                .frame(width: 52, height: 52)
+                .overlay {
+                    artwork()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .grayscale(isLocked ? 1 : 0)
+                        .opacity(isLocked ? 0.4 : 1)
+                }
+                .overlay {
+                    if isLoading {
+                        ZStack {
+                            Rectangle().fill(Color.black.opacity(0.4))
+                            ProgressView().tint(.white)
+                        }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .foregroundStyle(isLocked ? Color.secondary : Color.primary)
+                if isLocked {
+                    Label("Pro", systemImage: "lock.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(subtitle)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .foregroundStyle(isActive ? Color.green : Color.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+
+            switch badge {
+            case .favorite:
+                Image(systemName: "star.fill")
+                    .font(.caption)
+                    .foregroundStyle(.yellow)
+                    .accessibilityHidden(true)
+            case .url:
+                Text("URL")
+                    .font(.system(size: 9, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .frame(height: 16)
+                    .background(Capsule().fill(Color.blue.opacity(0.85)))
+                    .accessibilityHidden(true)
+            case nil:
+                EmptyView()
+            }
+            if isActive {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title3)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, .green)
+            } else if isLocked {
+                Image(systemName: "lock.fill").foregroundStyle(.secondary)
+            }
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 12).fill(isActive ? Color.green.opacity(0.08) : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isActive ? Color.green : Color.clear, lineWidth: 1.5))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// Grid layout: square artwork with the title underneath.
+    private var tile: some View {
         VStack(alignment: .leading, spacing: 4) {
             // A fixed square that the artwork fills and is cropped to. (Sizing the square
             // from the artwork itself let wide images, like Apple's 1200×630 previews,
@@ -379,4 +502,9 @@ private struct SourceTile<Artwork: View>: View {
             }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// True when the Sources card shows a list instead of tiles.
+    @Entry var sourcesAsList = false
 }
