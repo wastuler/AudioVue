@@ -40,6 +40,9 @@ struct MusicLink: Codable, Hashable {
 
     enum Kind: String, Codable {
         case playlist, album, track
+        /// An Apple Music station (endless radio, including your personal station).
+        /// Played directly like a radio favorite, not through the queue.
+        case station
 
         /// DIDL item-ID prefix.
         var sonosKey: String {
@@ -47,14 +50,26 @@ struct MusicLink: Codable, Hashable {
             case .playlist: return "1006206c"
             case .album:    return "00040000"
             case .track:    return "00032020"
+            case .station:  return "100c706c"
             }
         }
-        /// Prefix for the URI handed to AddURIToQueue.
+        /// Prefix for the URI handed to AddURIToQueue (stations use `SonosDevice.playStation`).
         var sonosPrefix: String {
             switch self {
             case .playlist: return "x-rincon-cpcontainer:1006206c"
             case .album:    return "x-rincon-cpcontainer:1004206c"
             case .track:    return ""
+            case .station:  return "x-sonosapi-radio:"
+            }
+        }
+
+        /// Plain word for messages: "playlist", "album", "song" or "station".
+        var displayName: String {
+            switch self {
+            case .playlist: return "playlist"
+            case .album:    return "album"
+            case .track:    return "song"
+            case .station:  return "station"
             }
         }
         var upnpClass: String {
@@ -62,6 +77,7 @@ struct MusicLink: Codable, Hashable {
             case .playlist: return "object.container.playlistContainer"
             case .album:    return "object.container.album.musicAlbum"
             case .track:    return "object.item.audioItem.musicTrack"
+            case .station:  return "object.item.audioItem.audioBroadcast"
             }
         }
     }
@@ -78,7 +94,11 @@ struct MusicLink: Codable, Hashable {
         case .spotify:
             return "spotify:\(kind.rawValue):\(itemID)"
         case .appleMusic:
-            return "\(kind == .track ? "song" : kind.rawValue):\(itemID)"
+            switch kind {
+            case .track:   return "song:\(itemID)"
+            case .station: return "radio:\(itemID)"
+            default:       return "\(kind.rawValue):\(itemID)"
+            }
         case .tidal:
             return "tidal:\(kind.rawValue):\(itemID)"
         case .deezer:
@@ -110,7 +130,8 @@ struct MusicLink: Codable, Hashable {
         // spotify:playlist:ID
         if text.hasPrefix("spotify:") {
             let parts = text.split(separator: ":").map(String.init)
-            guard parts.count >= 3, let kind = Kind(rawValue: parts[1]), Self.isSafeID(parts[2]) else { return nil }
+            guard parts.count >= 3, let kind = Kind(rawValue: parts[1]), kind != .station,
+                  Self.isSafeID(parts[2]) else { return nil }
             self.init(service: .spotify, kind: kind, itemID: parts[2])
             return
         }
@@ -120,7 +141,8 @@ struct MusicLink: Codable, Hashable {
 
         if host.hasSuffix("spotify.com") {
             let parts = path.filter { !$0.hasPrefix("intl-") }
-            guard parts.count >= 2, let kind = Kind(rawValue: parts[0]), Self.isSafeID(parts[1]) else { return nil }
+            guard parts.count >= 2, let kind = Kind(rawValue: parts[0]), kind != .station,
+                  Self.isSafeID(parts[1]) else { return nil }
             self.init(service: .spotify, kind: kind, itemID: parts[1], originalURL: text)
             return
         }
@@ -131,7 +153,10 @@ struct MusicLink: Codable, Hashable {
                 .queryItems?.first { $0.name == "i" }?.value
             guard let last = path.last, Self.isSafeID(last) else { return nil }
 
-            if path.contains("playlist") {
+            if path.contains("station"), last.hasPrefix("ra.") {
+                // music.apple.com/us/station/<name>/ra.123 or ra.u-… (your personal station)
+                self.init(service: .appleMusic, kind: .station, itemID: last, country: country, originalURL: text)
+            } else if path.contains("playlist") {
                 self.init(service: .appleMusic, kind: .playlist, itemID: last, country: country, originalURL: text)
             } else if path.contains("album"), let songParam, Self.isSafeID(songParam) {
                 self.init(service: .appleMusic, kind: .track, itemID: songParam, country: country, originalURL: text)
@@ -152,7 +177,7 @@ struct MusicLink: Codable, Hashable {
         if isTidal || isDeezer {
             guard let index = path.firstIndex(where: { Kind(rawValue: $0) != nil }),
                   index + 1 < path.count,
-                  let kind = Kind(rawValue: path[index]),
+                  let kind = Kind(rawValue: path[index]), kind != .station,
                   Self.isSafeID(path[index + 1]) else { return nil }
             self.init(service: isTidal ? .tidal : .deezer, kind: kind, itemID: path[index + 1], originalURL: text)
             return
@@ -162,13 +187,7 @@ struct MusicLink: Codable, Hashable {
 
     /// Short description for messages, e.g. "Spotify playlist" or "Apple Music song".
     var summary: String {
-        let kindName: String
-        switch kind {
-        case .playlist: kindName = "playlist"
-        case .album:    kindName = "album"
-        case .track:    kindName = "song"
-        }
-        return "\(service.displayName) \(kindName)"
+        "\(service.displayName) \(kind.displayName)"
     }
 
     /// A friendly explanation for links Sonos can't play from a link (YouTube, YouTube Music,
@@ -440,10 +459,19 @@ struct SavedSource: Codable, Identifiable, Hashable {
         return favorite?.serviceName.flatMap { $0.isEmpty ? nil : $0 } ?? "Sonos Favorite"
     }
 
-    var canQueue: Bool { link != nil || favorite?.isQueueable == true }
+    var canQueue: Bool {
+        if let link { return link.kind != .station }
+        return favorite?.isQueueable == true
+    }
 
     var systemImage: String {
-        if let link { return link.kind == .track ? "music.note" : "music.note.list" }
+        if let link {
+            switch link.kind {
+            case .track:   return "music.note"
+            case .station: return "dot.radiowaves.left.and.right"
+            default:       return "music.note.list"
+            }
+        }
         if stream != nil { return "antenna.radiowaves.left.and.right" }
         if shortcut != nil { return "appletv" }
         return favorite?.isQueueable == true ? "music.note.list" : "dot.radiowaves.left.and.right"
@@ -629,7 +657,7 @@ final class SavedSources {
         case .appleMusic:
             // iTunes Lookup API covers albums and songs. Playlists come from the public
             // playlist web page instead (see fetchDetails / PagePreview).
-            guard link.kind != .playlist else { return nil }
+            guard link.kind != .playlist, link.kind != .station else { return nil }
             struct Lookup: Decodable {
                 struct Result: Decodable { let collectionName: String?; let trackName: String?; let artworkUrl100: String? }
                 let results: [Result]

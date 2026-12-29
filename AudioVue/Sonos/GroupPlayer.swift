@@ -44,6 +44,9 @@ final class GroupPlayer {
         if let favorite = source.favorite, !favorite.isQueueable {
             return Self.sameStream(favorite.uri, mediaURI)
         }
+        if let link = source.link, link.kind == .station {
+            return mediaURI.contains(link.itemID)
+        }
         if let stream = source.stream {
             // Sonos may report the link as given or in its "x-rincon-mp3radio://" form.
             let strip = { (s: String) -> String in
@@ -292,11 +295,9 @@ final class GroupPlayer {
     /// Friendly explanation for a music link the speaker wouldn't play.
     static func serviceSetupMessage(for link: MusicLink) -> String {
         let service = link.service.displayName
-        let kind: String
-        switch link.kind {
-        case .playlist: kind = "playlist"
-        case .album:    kind = "album"
-        case .track:    kind = "song"
+        let kind = link.kind.displayName
+        if link.kind == .station {
+            return "Sonos couldn't play this \(service) station. Make sure \(service) is added in the Sonos app (Settings ▸ Services & Voice), then try again. If it still won't play, mark the station as a favorite (the heart) in the Sonos app and add it from Sonos Favorites instead."
         }
         return "Sonos couldn't play this \(service) \(kind). Make sure \(service) is added in the Sonos app (Settings ▸ Services & Voice) and the \(kind) is public, then try again."
     }

@@ -106,7 +106,7 @@ extension HelpSection {
             HelpItem(question: "What is a source?",
                      answer: "A tile on a room's screen that starts something playing: the **TV**, a playlist, album or song, a radio station, or **None** to stop the room. Tap **Add Source** to add more."),
             HelpItem(question: "Which links can I paste?",
-                     answer: "• **Spotify** playlists, albums and songs\n• **Apple Music** playlists, albums and songs\n• **TIDAL** and **Deezer** playlists, albums and tracks\n• **Internet radio** stream links (for example …/stream.mp3), .pls and .m3u station files, and direct audio files such as podcast episodes\n\nAdd Source ▸ Example Links shows what each kind looks like. Tap a real example to try it."),
+                     answer: "• **Spotify** playlists, albums and songs\n• **Apple Music** playlists, albums, songs and stations (including your personal station)\n• **TIDAL** and **Deezer** playlists, albums and tracks\n• **Internet radio** stream links (for example …/stream.mp3), .pls and .m3u station files, and direct audio files such as podcast episodes\n\nAdd Source ▸ Example Links shows what each kind looks like. Tap a real example to try it."),
             HelpItem(question: "How do I copy a link from Spotify or Apple Music?",
                      answer: "In the Spotify, Apple Music, TIDAL or Deezer app, open the playlist, album or song, tap **Share ▸ Copy Link**. Then in AudioVue tap **Add Source ▸ Paste ▸ Add**."),
             HelpItem(question: "Do I have to sign in to Spotify or Apple Music in AudioVue?",
