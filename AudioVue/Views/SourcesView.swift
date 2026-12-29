@@ -22,6 +22,7 @@ struct SourcesView: View {
     @AppStorage("sourcesAsList") private var asList = false
     /// Saved sources folded away under their heading; remembered on this device.
     @AppStorage("savedSourcesCollapsed") private var savedCollapsed = false
+    @AppStorage("savedSourcesSort") private var sortOrder: SourceSort = .added
 
     /// Three tiles across on iPhone; more, smaller-than-huge tiles on iPad.
     private let columns = [GridItem(.adaptive(minimum: 96, maximum: 170), spacing: 10)]
@@ -57,7 +58,7 @@ struct SourcesView: View {
 
             // Saved sources: hidden when folded, except the one that's playing.
             if savedCollapsed {
-                let playing = sources.items.filter { player.isPlaying($0) }
+                let playing = sortedItems.filter { player.isPlaying($0) }
                 if !playing.isEmpty {
                     layout {
                         ForEach(playing) { source in
@@ -67,7 +68,7 @@ struct SourcesView: View {
                 }
             } else {
                 layout {
-                    ForEach(sources.items) { source in
+                    ForEach(sortedItems) { source in
                         sourceTile(for: source, isLocked: !unlocked.contains(source.id))
                     }
                     addTile
@@ -117,34 +118,75 @@ struct SourcesView: View {
         .environment(\.sourcesAsList, asList)
     }
 
-    /// "My Sources (12)" with a chevron: folds the saved sources away.
+    /// "My Sources (12)": tap to fold the saved sources away; the menu on the right sorts them.
     private var savedHeader: some View {
-        Button {
-            withAnimation { savedCollapsed.toggle() }
-        } label: {
-            HStack(spacing: 6) {
-                Text("My Sources")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text("\(sources.items.count)")
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(Color.secondary.opacity(0.15)))
-                Spacer()
-                Image(systemName: "chevron.down")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(savedCollapsed ? -90 : 0))
+        HStack(spacing: 6) {
+            Button {
+                withAnimation { savedCollapsed.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(savedCollapsed ? -90 : 0))
+                    Text("My Sources")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("\(sources.items.count)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                    Spacer()
+                }
+                .contentShape(Rectangle())
             }
-            .padding(.top, 4)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("My Sources, \(sources.items.count)")
+            .accessibilityValue(savedCollapsed ? "Collapsed" : "Expanded")
+            .accessibilityHint(savedCollapsed ? "Shows your saved sources" : "Hides your saved sources")
+
+            Menu {
+                Picker("Sort By", selection: $sortOrder.animation()) {
+                    ForEach(SourceSort.allCases) { order in
+                        Label(order.label, systemImage: order.systemImage).tag(order)
+                    }
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: "arrow.up.arrow.down")
+                    Text(sortOrder.shortLabel)
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.secondary.opacity(0.12)))
+            }
+            .accessibilityLabel("Sort My Sources, \(sortOrder.label)")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("My Sources, \(sources.items.count)")
-        .accessibilityValue(savedCollapsed ? "Collapsed" : "Expanded")
-        .accessibilityHint(savedCollapsed ? "Shows your saved sources" : "Hides your saved sources")
+        .padding(.top, 4)
+    }
+
+    /// Saved sources in the chosen order. Only the display changes; the saved order (which
+    /// also decides the free tile) stays the order they were added.
+    private var sortedItems: [SavedSource] {
+        let items = sources.items
+        switch sortOrder {
+        case .added:
+            return items
+        case .newest:
+            return items.reversed()
+        case .name:
+            return items.sorted { $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending }
+        case .service:
+            return items.sorted {
+                let a = $0.serviceLabel, b = $1.serviceLabel
+                if a != b { return a.localizedStandardCompare(b) == .orderedAscending }
+                return $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending
+            }
+        }
     }
 
     // MARK: None tile (stop this room)
@@ -561,4 +603,38 @@ private struct SourceTile<Artwork: View>: View {
 extension EnvironmentValues {
     /// True when the Sources card shows a list instead of tiles.
     @Entry var sourcesAsList = false
+}
+
+/// How My Sources are ordered on screen.
+enum SourceSort: String, CaseIterable, Identifiable {
+    case added, newest, name, service
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .added:   return "Date Added"
+        case .newest:  return "Recently Added"
+        case .name:    return "Name"
+        case .service: return "Service"
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .added:   return "Added"
+        case .newest:  return "Newest"
+        case .name:    return "Name"
+        case .service: return "Service"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .added:   return "calendar"
+        case .newest:  return "clock"
+        case .name:    return "textformat"
+        case .service: return "music.note.list"
+        }
+    }
 }
