@@ -453,6 +453,14 @@ struct SavedSource: Codable, Identifiable, Hashable {
         return url.deletingLastPathComponent().appendingPathComponent("600x600bb.jpg")
     }
 
+    /// Corner badge on the tile: a star for Sonos Favorites, a link for anything pasted as a
+    /// link (music links and radio/audio links). Apple TV shortcuts have none.
+    var badgeSymbol: String? {
+        if favorite != nil { return "star.fill" }
+        if link != nil || stream != nil { return "link" }
+        return nil
+    }
+
     var serviceLabel: String {
         if let link { return link.service.displayName }
         if stream != nil { return "Web radio" }

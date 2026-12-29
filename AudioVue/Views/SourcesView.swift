@@ -130,7 +130,8 @@ struct SourcesView: View {
                 subtitle: isActive ? (player.state.isPlaying ? "Playing" : "Paused") : source.serviceLabel,
                 isActive: isActive,
                 isLoading: loadingID == source.id,
-                isLocked: isLocked
+                isLocked: isLocked,
+                badge: source.badgeSymbol
             ) {
                 AsyncImage(url: source.artworkURL) { phase in
                     if let image = phase.image {
@@ -299,6 +300,8 @@ private struct SourceTile<Artwork: View>: View {
     let isLoading: Bool
     /// Grayed out with a lock: needs Pro (see `ProStore.unlockedSourceIDs`).
     var isLocked = false
+    /// Small corner icon telling where the tile comes from (star = Sonos Favorite, link = pasted link).
+    var badge: String? = nil
     @ViewBuilder let artwork: () -> Artwork
 
     var body: some View {
@@ -338,6 +341,17 @@ private struct SourceTile<Artwork: View>: View {
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(.white, .green)
                             .padding(6)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if let badge {
+                        Image(systemName: badge)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 22, height: 22)
+                            .background(Circle().fill(Color.black.opacity(0.55)))
+                            .padding(6)
+                            .accessibilityHidden(true)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10))
