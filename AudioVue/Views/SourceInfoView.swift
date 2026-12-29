@@ -211,7 +211,7 @@ struct SourceInfoView: View {
         if let stream = source.stream { return stream.streamURL }
         if let link = source.link {
             let encoded = link.serviceURI.replacingOccurrences(of: ":", with: "%3a")
-            if link.kind == .station { return "x-sonosapi-radio:\(encoded)?sid=204" }
+            if link.kind == .station { return "x-sonosapi-radio:\(encoded)?sid=\(link.service.sonosServiceID)" }
             return link.kind.sonosPrefix + encoded
         }
         return nil

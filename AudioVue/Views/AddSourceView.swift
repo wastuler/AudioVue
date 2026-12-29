@@ -175,7 +175,7 @@ struct AddSourceView: View {
                 .disabled(example.fillText == nil)
                 .accessibilityHint(example.fillText == nil ? "Example format" : "Puts this link in the box")
             }
-            Text("Music services must be added in the Sonos app. Radio and audio links need no account. Amazon Music, Pandora, YouTube Music and SoundCloud work through Sonos Favorites instead.")
+            Text("Music services must be added in the Sonos app. Radio and audio links need no account. Amazon Music, YouTube Music and SoundCloud work through Sonos Favorites instead.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             } label: {
@@ -239,7 +239,7 @@ struct AddSourceView: View {
                     .buttonBorderShape(.capsule)
                     .disabled(linkText.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Text(linkMessage ?? "In Spotify, Apple Music, TIDAL or Deezer, tap Share ▸ Copy Link, then tap Paste and Add. Radio stream links work too.")
+            Text(linkMessage ?? "In Spotify, Apple Music, TIDAL, Deezer or Pandora, tap Share ▸ Copy Link, then tap Paste and Add. Radio stream links work too.")
                 .font(.caption)
                 .foregroundStyle(linkMessage == nil ? Color.secondary : (linkFailed ? Color.red : Color.green))
         }
@@ -250,6 +250,10 @@ struct AddSourceView: View {
     /// Validates clipboard text before showing it: only a supported link goes into the box.
     private func handlePaste(_ pasted: String) {
         linkFocused = false
+        if pasted.contains("pandora.app.link") {
+            Task { await lookUpPandora(pasted) { full in handlePaste(full) } }
+            return
+        }
         if let found = MusicLink.firstValid(in: pasted) {
             linkText = found.text
             let alreadyAdded = sources.items.contains { $0.link?.serviceURI == found.link.serviceURI && $0.link?.service == found.link.service }
@@ -293,9 +297,27 @@ struct AddSourceView: View {
         return tileLimitReason()
     }
 
+    /// Pandora's app shares short links; find the station address inside first.
+    @MainActor
+    private func lookUpPandora(_ text: String, then next: (String) -> Void) async {
+        linkFailed = false
+        linkMessage = "Looking up the Pandora link…"
+        if let full = await MusicLink.resolvePandoraShortLink(in: text) {
+            linkText = full
+            next(full)
+        } else {
+            linkFailed = true
+            linkMessage = "Couldn't open that Pandora link. Make sure it's a station link (Share ▸ Copy Link on a station) and you're online."
+        }
+    }
+
     private func addLink() {
         let text = linkText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        if text.contains("pandora.app.link") {
+            Task { await lookUpPandora(text) { _ in addLink() } }
+            return
+        }
         if MusicLink(string: text) != nil || StreamLink(string: text) != nil,
            let reason = proReason(forLink: text) {
             proPrompt = ProPrompt(reason: reason)
@@ -356,6 +378,11 @@ private struct ExampleLink: Identifiable {
                     fillText: nil,
                     systemImage: "music.note.list",
                     note: "Use the full deezer.com link, not a short link"),
+        ExampleLink(service: "Pandora station",
+                    display: "https://pandora.app.link/…",
+                    fillText: nil,
+                    systemImage: "dot.radiowaves.left.and.right",
+                    note: "Stations only, from Share ▸ Copy Link. US only"),
         ExampleLink(service: "Internet radio stream",
                     display: "https://ice1.somafm.com/groovesalad-128-mp3",
                     fillText: "https://ice1.somafm.com/groovesalad-128-mp3",

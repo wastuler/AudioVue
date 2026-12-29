@@ -243,16 +243,21 @@ struct SonosDevice {
         if replaceQueue { try await playQueue(coordinatorID: coordinatorID, shuffle: shuffle) }
     }
 
-    /// Plays an Apple Music station (radio) directly, the way Sonos plays a station favorite:
-    /// `x-sonosapi-radio:radio%3a<id>?sid=204&flags=28780&sn=<n>`. Sonos also wants the
-    /// account's number (sn) and token, so these are copied from one of your Apple Music
-    /// Sonos Favorites when there is one, with the generic account as a fallback.
+    /// Plays a station (Apple Music or Pandora) directly, the way Sonos plays a station
+    /// favorite: `x-sonosapi-radio:<station>?sid=<service>&flags=…&sn=<account>`. Sonos also
+    /// wants the account's number (sn) and token, so these are copied from one of your Sonos
+    /// Favorites from the same service when there is one, with the generic account as a fallback.
+    /// (Formats taken from station favorites on a real system.)
     private func playStation(_ link: MusicLink, title: String) async throws {
         let encoded = link.serviceURI.replacingOccurrences(of: ":", with: "%3a")
-        let service = "52231"   // Apple Music (sid 204)
+        let sid = link.service.sonosServiceID
+        let service = link.service.sonosServiceNumbers.first ?? ""
+        let (flags, itemKey): (String, String) = link.service == .pandora
+            ? ("8296", "100c2068")      // Pandora station
+            : ("28780", "100c706c")     // Apple Music station
 
         var accounts: [(sn: String, token: String)] = []
-        for favorite in (try? await favorites()) ?? [] where favorite.uri.contains("sid=204") {
+        for favorite in (try? await favorites()) ?? [] where favorite.uri.contains("sid=\(sid)&") {
             guard let sn = URLComponents(string: "x://x?" + (favorite.uri.split(separator: "?", maxSplits: 1).last.map(String.init) ?? ""))?
                     .queryItems?.first(where: { $0.name == "sn" })?.value,
                   let range = favorite.metadata.range(of: "SA_RINCON\(service)_X_#Svc\(service)-[^<]+?-Token",
@@ -264,15 +269,15 @@ struct SonosDevice {
 
         var lastError: Error = SonosError.message("Couldn't play this station.")
         for account in accounts {
-            let uri = "x-sonosapi-radio:\(encoded)?sid=204&flags=28780&sn=\(account.sn)"
+            let uri = "x-sonosapi-radio:\(encoded)?sid=\(sid)&flags=\(flags)&sn=\(account.sn)"
             let didl = """
             <DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" \
             xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" \
             xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" \
             xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/">\
-            <item id="\(link.kind.sonosKey)\(encoded)" parentID="\(link.kind.sonosKey)\(encoded)" restricted="true">\
+            <item id="\(itemKey)\(encoded)" parentID="\(itemKey)\(encoded)" restricted="true">\
             <dc:title>\(XML.escape(title))</dc:title>\
-            <upnp:class>\(link.kind.upnpClass)</upnp:class>\
+            <upnp:class>object.item.audioItem.audioBroadcast</upnp:class>\
             <desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">\(account.token)</desc>\
             </item></DIDL-Lite>
             """

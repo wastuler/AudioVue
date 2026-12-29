@@ -14,9 +14,11 @@ import Observation
 ///                https://music.apple.com/us/playlist/name/pl.abc…     (playlist)
 /// - TIDAL:       https://tidal.com/browse/{playlist|album|track}/ID   (also listen.tidal.com)
 /// - Deezer:      https://www.deezer.com/us/{playlist|album|track}/ID
+/// - Pandora:     https://www.pandora.com/station/play/ID (the app's pandora.app.link short
+///                links are looked up first, in Add Source)
 struct MusicLink: Codable, Hashable {
     enum Service: String, Codable {
-        case spotify, appleMusic, tidal, deezer
+        case spotify, appleMusic, tidal, deezer, pandora
 
         var displayName: String {
             switch self {
@@ -24,6 +26,18 @@ struct MusicLink: Codable, Hashable {
             case .appleMusic: return "Apple Music"
             case .tidal:      return "TIDAL"
             case .deezer:     return "Deezer"
+            case .pandora:    return "Pandora"
+            }
+        }
+
+        /// Sonos's ID for the service (the "sid" in Sonos addresses).
+        var sonosServiceID: String {
+            switch self {
+            case .spotify:    return "9"
+            case .appleMusic: return "204"
+            case .tidal:      return "174"
+            case .deezer:     return "2"
+            case .pandora:    return "236"
             }
         }
 
@@ -34,6 +48,7 @@ struct MusicLink: Codable, Hashable {
             case .appleMusic: return ["52231"]
             case .tidal:      return ["44551"]
             case .deezer:     return ["519"]
+            case .pandora:    return ["60423"]
             }
         }
     }
@@ -103,6 +118,8 @@ struct MusicLink: Codable, Hashable {
             return "tidal:\(kind.rawValue):\(itemID)"
         case .deezer:
             return "deezer:\(kind.rawValue):\(itemID)"
+        case .pandora:
+            return "ST:\(itemID)"
         }
     }
 
@@ -113,6 +130,7 @@ struct MusicLink: Codable, Hashable {
         case .appleMusic: return nil
         case .tidal:      return URL(string: "https://tidal.com/browse/\(kind.rawValue)/\(itemID)")
         case .deezer:     return URL(string: "https://www.deezer.com/\(kind.rawValue)/\(itemID)")
+        case .pandora:    return URL(string: "https://www.pandora.com/station/play/\(itemID)")
         }
     }
 
@@ -170,6 +188,14 @@ struct MusicLink: Codable, Hashable {
             return
         }
 
+        // Pandora: www.pandora.com/station/play/ID or /land/station/ID (stations only)
+        if host == "pandora.com" || host.hasSuffix(".pandora.com") {
+            guard path.contains("station"),
+                  let id = path.last(where: { $0.count >= 6 && $0.allSatisfy(\.isNumber) }) else { return nil }
+            self.init(service: .pandora, kind: .station, itemID: id, originalURL: text)
+            return
+        }
+
         // TIDAL: tidal.com/browse/album/ID, tidal.com/album/ID, listen.tidal.com/playlist/UUID
         // Deezer: www.deezer.com/us/playlist/ID, deezer.com/album/ID
         let isTidal = host == "tidal.com" || host.hasSuffix(".tidal.com")
@@ -201,9 +227,12 @@ struct MusicLink: Codable, Hashable {
         if lower.contains("tidal.com") || lower.contains("deezer.com") {
             return "Use a TIDAL or Deezer playlist, album or track link."
         }
-        for service in ["music.amazon", "amazon.com/music", "pandora.com", "soundcloud.com", "qobuz.com"]
+        for service in ["music.amazon", "amazon.com/music", "soundcloud.com", "qobuz.com"]
         where lower.contains(service) {
             return "That service can't play from a link. In the Sonos app, add it to Sonos Favorites, then pick it from the Sonos Favorites list above."
+        }
+        if lower.contains("pandora.com") || lower.contains("pandora.app.link") {
+            return "Only Pandora station links work. In Pandora, open a station and tap Share ▸ Copy Link. For anything else, add it to Sonos Favorites in the Sonos app and pick it from the list above."
         }
         if lower.contains("music.youtube.com") {
             return "YouTube Music links can't play on Sonos from a link. In the Sonos app, add the playlist or album to Sonos Favorites, then pick it from the Sonos Favorites list above."
@@ -212,6 +241,20 @@ struct MusicLink: Codable, Hashable {
             return "YouTube links can't play on Sonos. For music, use YouTube Music in the Sonos app and add it to Sonos Favorites, then pick it from the Sonos Favorites list above."
         }
         return nil
+    }
+
+    /// Pandora's app shares short links (pandora.app.link/…). This follows one to the
+    /// pandora.com station address inside it, or returns nil.
+    static func resolvePandoraShortLink(in text: String) async -> String? {
+        guard let range = text.range(of: #"https?://pandora\.app\.link/[A-Za-z0-9_\-]+"#, options: .regularExpression),
+              let url = URL(string: String(text[range])) else { return nil }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        guard let (data, response) = try? await URLSession.shared.data(for: request) else { return nil }
+        let haystack = (response.url?.absoluteString ?? "") + " " + (String(data: data, encoding: .utf8) ?? "")
+        guard let match = haystack.range(of: #"pandora\.com/(land/)?station/(play/)?[0-9]{6,}"#, options: .regularExpression),
+              let id = haystack[match].split(separator: "/").last else { return nil }
+        return "https://www.pandora.com/station/play/\(id)"
     }
 
     /// Finds the first supported link in arbitrary text (for example a share message that
@@ -578,6 +621,7 @@ final class SavedSources {
     private static func fetchDetails(for link: MusicLink) async -> (title: String?, image: URL?)? {
         let primary = await serviceDetails(for: link)
         if primary?.title != nil, primary?.image != nil { return primary }
+        if link.service == .pandora { return primary }   // its web pages only say "Pandora Music & Radio"
         var page = link.webURL
         if page == nil, link.service == .appleMusic {
             let kind = link.kind == .track ? "song" : link.kind.rawValue
@@ -640,6 +684,9 @@ final class SavedSources {
 
         case .tidal:
             return nil   // No public TIDAL lookup; fetchDetails reads the TIDAL web page instead.
+
+        case .pandora:
+            return nil   // Pandora has no public lookup, and its pages carry no station name.
         }
     }
 
