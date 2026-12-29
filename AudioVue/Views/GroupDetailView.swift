@@ -77,6 +77,7 @@ struct GroupDetailView: View {
 
 struct NowPlayingView: View {
     @Environment(SonosSystem.self) private var system
+    @Environment(SavedSources.self) private var sources
     let player: GroupPlayer
 
     @State private var scrubbing = false
@@ -147,19 +148,36 @@ struct NowPlayingView: View {
         }
     }
 
+    /// Pictures to try, in order: the song's own artwork, then for radio the channel's
+    /// artwork (the playing tile's picture, then the logo the speaker serves for what it's
+    /// playing). SiriusXM's song artwork is refused outside its own player, so it's skipped.
+    private var artworkCandidates: [URL] {
+        var urls: [URL] = []
+        if let art = player.track.artURL, art.host?.contains("imgsrv-sxm") != true { urls.append(art) }
+        let uri = player.mediaURI
+        let isRadio = !uri.isEmpty && !uri.hasPrefix("x-rincon-queue:") && !uri.hasPrefix("x-sonos-htastream:")
+        guard isRadio else { return urls }
+        let host = player.group.coordinator.host
+        if let tile = sources.items.first(where: { player.isPlaying($0) }),
+           let art = tile.artworkURL(speakerHost: host) {
+            urls.append(art)
+        }
+        if let encoded = uri.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+           let logo = URL(string: "http://\(host):1400/getaa?s=1&u=\(encoded)") {
+            urls.append(logo)
+        }
+        var seen = Set<URL>()
+        return urls.filter { seen.insert($0).inserted }
+    }
+
     private var artwork: some View {
         // AsyncImage keeps showing its last loaded picture when its URL changes to nil,
         // so swap in a plain placeholder when stopped, and reload whenever the art changes.
         Group {
-            if showsTrack, let url = player.track.artURL {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        artworkPlaceholder
-                    }
-                }
-                .id(url)
+            let urls = showsTrack ? artworkCandidates : []
+            if let first = urls.first {
+                ArtworkChain(urls: urls) { artworkPlaceholder }
+                    .id(first)
             } else {
                 artworkPlaceholder
             }
@@ -377,5 +395,29 @@ private extension View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(.secondarySystemGroupedBackground),
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// Shows the first picture that loads from a list, falling back to the next one when a
+/// picture fails, and to the placeholder when none load.
+private struct ArtworkChain<Placeholder: View>: View {
+    let urls: [URL]
+    @ViewBuilder let placeholder: () -> Placeholder
+
+    var body: some View {
+        if let first = urls.first {
+            AsyncImage(url: first) { phase in
+                switch phase {
+                case .success(let image):
+                    image.resizable().scaledToFill()
+                case .failure:
+                    AnyView(ArtworkChain(urls: Array(urls.dropFirst()), placeholder: placeholder))
+                default:
+                    placeholder()
+                }
+            }
+        } else {
+            placeholder()
+        }
     }
 }
