@@ -489,38 +489,14 @@ final class SavedSources {
 
     @ObservationIgnored private let storageKey = "savedPlaylists"   // same key as earlier versions
 
-    /// Built-in tiles. Each is added once per device (new installs and updates alike);
-    /// if the user removes one, it isn't added back.
-    private static let defaultLinks = [
-        "https://open.spotify.com/playlist/0IUFoGptgAdh5QgytWlw1B",
-        "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
-    ]
-    @ObservationIgnored private let seededKey = "seededDefaultSources"
-
+    /// New installs start with no saved tiles (just None, TV and Add Source). Tiles people
+    /// already have are kept. Earlier versions added two built-in Spotify playlists; they're
+    /// no longer added.
     init() {
-        let defaults = UserDefaults.standard
-        var hadSavedTiles = false
-        if let data = defaults.data(forKey: storageKey),
+        if let data = UserDefaults.standard.data(forKey: storageKey),
            let saved = try? JSONDecoder().decode([SavedSource].self, from: data) {
             items = saved
-            hadSavedTiles = true
         }
-
-        // Which built-ins this device has already received.
-        var seeded = Set(defaults.stringArray(forKey: seededKey) ?? [])
-        if defaults.stringArray(forKey: seededKey) == nil, hadSavedTiles,
-           let first = Self.defaultLinks.first.flatMap(MusicLink.init(string:)) {
-            // Installs from before v1.31 already got the first built-in tile (or removed it).
-            seeded.insert(SavedSource(link: first).id)
-        }
-
-        for link in Self.defaultLinks.compactMap(MusicLink.init(string:)) {
-            let source = SavedSource(link: link)
-            guard !seeded.contains(source.id) else { continue }
-            if !items.contains(where: { $0.id == source.id }) { items.append(source) }
-            seeded.insert(source.id)
-        }
-        defaults.set(Array(seeded), forKey: seededKey)
         save()
         startCloudSync()
         Task { await loadMissingDetails() }

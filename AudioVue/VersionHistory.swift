@@ -10,6 +10,7 @@ struct VersionEntry: Identifiable {
 
 enum VersionHistory {
     static let entries: [VersionEntry] = [
+        .init(version: "1.0.89", notes: "New installs start with no built-in source tiles. Apple Music stations get a proper label, and locked tiles no longer show the now-playing outline."),
         .init(version: "1.0.88", notes: "Apple Music station links now work as tiles, including your personal station."),
         .init(version: "1.0.87", notes: "Lock Screen card: new Stop button, one-tap volume presets, and a TV button for soundbars."),
         .init(version: "1.0.86", notes: "Lock Screen and Dynamic Island card (Pro) for the room you're using, with mute, volume and play/pause buttons."),
