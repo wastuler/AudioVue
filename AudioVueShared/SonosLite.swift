@@ -44,6 +44,30 @@ nonisolated enum SharedStore {
     }
 }
 
+// MARK: - Radio "now playing" text
+
+/// Some services pack the current song into the radio text instead of the usual fields.
+/// SiriusXM sends "TYPE=SNG|TITLE 9 Crimes|ARTIST Damien Rice|ALBUM 9".
+nonisolated enum StreamContent {
+    struct Parsed: Equatable, Sendable {
+        var title = ""
+        var artist = ""
+        var album = ""
+    }
+
+    /// The song inside SiriusXM-style text, or nil for plain text like "Artist - Title".
+    static func parse(_ text: String) -> Parsed? {
+        guard text.contains("|"), text.hasPrefix("TYPE=") || text.contains("|TITLE ") else { return nil }
+        var parsed = Parsed()
+        for part in text.split(separator: "|").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            if part.hasPrefix("TITLE ") { parsed.title = String(part.dropFirst(6)) }
+            else if part.hasPrefix("ARTIST ") { parsed.artist = String(part.dropFirst(7)) }
+            else if part.hasPrefix("ALBUM ") { parsed.album = String(part.dropFirst(6)) }
+        }
+        return parsed.title.isEmpty && parsed.artist.isEmpty ? nil : parsed
+    }
+}
+
 // MARK: - What a room is playing
 
 nonisolated struct NowPlaying: Sendable {
@@ -139,7 +163,13 @@ nonisolated struct WidgetSonos: Sendable {
         let meta = LeafParser.values(in: Data((position["TrackMetaData"] ?? "").utf8), keepPrefix: true)
         info.title = meta["dc:title"] ?? ""
         let creator = meta["dc:creator"] ?? ""
-        info.artist = creator.isEmpty ? (meta["r:streamContent"] ?? "") : creator
+        let stream = meta["r:streamContent"] ?? ""
+        if let song = StreamContent.parse(stream) {
+            if !song.title.isEmpty { info.title = song.title }
+            info.artist = song.artist
+        } else {
+            info.artist = creator.isEmpty ? stream : creator
+        }
         if let art = meta["upnp:albumArtURI"], !art.isEmpty {
             info.artURL = art.hasPrefix("http") ? URL(string: art) : URL(string: "http://\(host):1400\(art)")
         }

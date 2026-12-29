@@ -92,11 +92,23 @@ struct SonosDevice {
             artURL = art.hasPrefix("http") ? URL(string: art) : URL(string: "http://\(host):1400\(art)")
         }
 
+        var title = meta["dc:title"] ?? ""
+        var artist = meta["dc:creator"] ?? ""
+        var album = meta["upnp:album"] ?? ""
+        var streamInfo = meta["r:streamContent"] ?? ""
+        // SiriusXM packs the song into the radio text: "TYPE=SNG|TITLE …|ARTIST …|ALBUM …".
+        if let song = StreamContent.parse(streamInfo) {
+            if !song.title.isEmpty { title = song.title }
+            if !song.artist.isEmpty { artist = song.artist }
+            if !song.album.isEmpty { album = song.album }
+            streamInfo = ""
+        }
+
         return TrackInfo(
-            title: meta["dc:title"] ?? "",
-            artist: meta["dc:creator"] ?? "",
-            album: meta["upnp:album"] ?? "",
-            streamInfo: meta["r:streamContent"] ?? "",
+            title: title,
+            artist: artist,
+            album: album,
+            streamInfo: streamInfo,
             uri: r["TrackURI"] ?? "",
             artURL: artURL,
             duration: TimeFormat.seconds(r["TrackDuration"]),
