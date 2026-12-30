@@ -204,3 +204,12 @@ enum PlayMode {
         make(shuffle: on, repeat: repeatMode(mode))
     }
 }
+
+/// A speaker's sound settings (Room ▸ Sound Settings).
+struct SoundSettings: Equatable {
+    var bass = 0                     // -10…10
+    var treble = 0                   // -10…10
+    var loudness = true
+    var nightSound: Bool?            // soundbars only; nil = not available
+    var speechEnhancement: Bool?     // soundbars only; nil = not available
+}

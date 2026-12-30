@@ -151,6 +151,8 @@ extension HelpSection {
         ]),
 
         HelpSection(title: "Playing Music", systemImage: "music.note", items: [
+            HelpItem(question: "How do I turn on Night Sound or Speech Enhancement?",
+                     answer: "Open a room and tap the **sliders** button at the top. **Sound Settings** has **Night Sound** (quieter loud moments, for watching late) and **Speech Enhancement** (clearer dialogue) for soundbars, plus **bass**, **treble** and **loudness** for each speaker. Changes take effect right away. Sound settings are part of **AudioVue Pro**."),
             HelpItem(question: "What is the card on my Lock Screen?",
                      answer: "With **AudioVue Pro**, the room you're using shows a card on the Lock Screen and in the Dynamic Island while it plays, with mute, volume, play/pause and **stop** buttons, plus one-tap buttons for up to three of the room's **volume presets** and a **TV** button for soundbars. It appears when you open a playing room in AudioVue and goes away when you tap **None** or **Stop All Rooms** (iOS also removes it after 8 hours).\n\nThe buttons work straight away. The song name updates when you tap a button or open AudioVue, so it can be a song behind if the music moves on by itself. To turn the card off, go to **Settings ▸ AudioVue ▸ Live Activities**."),
             HelpItem(question: "How do I add the AudioVue widget?",
@@ -173,7 +175,7 @@ extension HelpSection {
 
         HelpSection(title: "AudioVue Pro", systemImage: "star.circle", items: [
             HelpItem(question: "What's free and what's Pro?",
-                     answer: "**Free:** **1 room**, playback, volume, TV, None, Stop All Rooms, shuffle and repeat, speaker info, the TV tile plus **1 source tile** (Spotify, Apple Music or a Sonos Favorite), and **1 volume preset** per room.\n\n**Pro:** every room and grouping, unlimited source tiles, internet radio and audio links, TIDAL and Deezer links, unlimited volume presets, Home Screen and Lock Screen widgets, exporting and importing sources, and iCloud sync."),
+                     answer: "**Free:** **1 room**, playback, volume, TV, None, Stop All Rooms, shuffle and repeat, speaker info, the TV tile plus **1 source tile** (Spotify, Apple Music or a Sonos Favorite), and **1 volume preset** per room.\n\n**Pro:** every room and grouping, unlimited source tiles, internet radio and audio links, TIDAL and Deezer links, unlimited volume presets, Home Screen and Lock Screen widgets, sound settings, exporting and importing sources, and iCloud sync."),
             HelpItem(question: "Which room is my free room? Can I change it?",
                      answer: "The first room you open becomes your free room. Other rooms show a lock. To switch, press and hold a locked room on the home screen and tap **Make This My Free Room**."),
             HelpItem(question: "Why are some of my tiles gray with a lock?",

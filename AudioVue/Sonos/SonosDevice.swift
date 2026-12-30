@@ -141,6 +141,54 @@ struct SonosDevice {
                              "DesiredVolume": String(min(100, max(0, volume)))])
     }
 
+    // MARK: Sound settings (per speaker)
+
+    /// Bass, treble and loudness for this speaker, plus Night Sound and Speech Enhancement
+    /// for soundbars (nil when the speaker doesn't have them).
+    func soundSettings(homeTheater: Bool) async throws -> SoundSettings {
+        var settings = SoundSettings()
+        settings.bass = Int(try await soap.call(.renderingControl, "GetBass", ["InstanceID": "0"])["CurrentBass"] ?? "") ?? 0
+        settings.treble = Int(try await soap.call(.renderingControl, "GetTreble", ["InstanceID": "0"])["CurrentTreble"] ?? "") ?? 0
+        settings.loudness = try await soap.call(.renderingControl, "GetLoudness",
+                                                ["InstanceID": "0", "Channel": "Master"])["CurrentLoudness"] == "1"
+        if homeTheater {
+            settings.nightSound = try? await eqValue("NightMode").map { $0 > 0 }
+            settings.speechEnhancement = try? await eqValue("DialogLevel").map { $0 > 0 }
+        }
+        return settings
+    }
+
+    func setBass(_ value: Int) async throws {
+        try await soap.call(.renderingControl, "SetBass",
+                            ["InstanceID": "0", "DesiredBass": String(min(10, max(-10, value)))])
+    }
+
+    func setTreble(_ value: Int) async throws {
+        try await soap.call(.renderingControl, "SetTreble",
+                            ["InstanceID": "0", "DesiredTreble": String(min(10, max(-10, value)))])
+    }
+
+    func setLoudness(_ on: Bool) async throws {
+        try await soap.call(.renderingControl, "SetLoudness",
+                            ["InstanceID": "0", "Channel": "Master", "DesiredLoudness": on ? "1" : "0"])
+    }
+
+    func setNightSound(_ on: Bool) async throws {
+        try await soap.call(.renderingControl, "SetEQ",
+                            ["InstanceID": "0", "EQType": "NightMode", "DesiredValue": on ? "1" : "0"])
+    }
+
+    func setSpeechEnhancement(_ on: Bool) async throws {
+        try await soap.call(.renderingControl, "SetEQ",
+                            ["InstanceID": "0", "EQType": "DialogLevel", "DesiredValue": on ? "1" : "0"])
+    }
+
+    /// A soundbar EQ setting such as "NightMode" or "DialogLevel", or nil if not supported.
+    private func eqValue(_ type: String) async throws -> Int? {
+        let r = try await soap.call(.renderingControl, "GetEQ", ["InstanceID": "0", "EQType": type])
+        return r["CurrentValue"].flatMap { Int($0) }
+    }
+
     func isMuted() async throws -> Bool {
         let r = try await soap.call(.renderingControl, "GetMute", ["InstanceID": "0", "Channel": "Master"])
         return r["CurrentMute"] == "1"

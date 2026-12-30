@@ -9,6 +9,7 @@ struct GroupDetailView: View {
     @State private var proPrompt: ProPrompt?
     @Environment(ProStore.self) private var pro
     @State private var showingSpeakerInfo = false
+    @State private var showingSound = false
 
     private var isSample: Bool { SampleRoom.isSample(coordinatorID) }
     private var group: ZoneGroup? {
@@ -31,6 +32,16 @@ struct GroupDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    if pro.isPro || isSample {
+                        showingSound = true
+                    } else {
+                        proPrompt = ProPrompt(reason: "Sound settings (Night Sound, Speech Enhancement, bass, treble and loudness) are part of AudioVue Pro.")
+                    }
+                } label: {
+                    Label("Sound Settings", systemImage: "slider.horizontal.3")
+                }
+                .disabled(group == nil)
                 if !isSample {
                     Button { showingSpeakerInfo = true } label: {
                         Label("Speaker Info", systemImage: "info.circle")
@@ -61,6 +72,12 @@ struct GroupDetailView: View {
         .sheet(isPresented: $showingGrouping) {
             GroupingSheet(coordinatorID: coordinatorID)
                 .environment(system)
+        }
+        .sheet(isPresented: $showingSound) {
+            if let group {
+                SoundSettingsView(group: group)
+                    .environment(system)
+            }
         }
         .sheet(isPresented: $showingSpeakerInfo) {
             if let group {
